@@ -25,23 +25,11 @@ type Command = Callable[[str], Awaitable[None]]
 type Options = Callable[[argparse.ArgumentParser], None]
 
 
-class Session(AgentSession):
-    """在 S11 会话恢复后通知宿主重建当前路径上的应用状态。"""
-
-    on_restore: Callable[[], None] | None = None
-
-    def restore(self, manager: SessionManager) -> None:
-        """从 manager 恢复并刷新应用。忙碌、目录不同或历史无效时拒绝。"""
-        super().restore(manager)
-        if self.on_restore:
-            self.on_restore()
-
-
 @dataclass
 class App:
     """一次启动持有的终端、选项和会话。模型与工具由调用者注入。"""
 
-    agent: Session
+    agent: AgentSession
     args: argparse.Namespace
     config: Settings | None
     console: Console
@@ -49,6 +37,37 @@ class App:
     commands: dict[str, Command] = field(default_factory=dict)
     expand: Callable[[str], str] = str
     on_exit: Callable[[], None] | None = None
+
+    reserved: set[str] = field(default_factory=set)
+    process_input: Callable[[str], Awaitable[str | None]] | None = None
+    on_shutdown: Callable[[], Awaitable[None]] | None = None
+
+    def is_command(self, text: str) -> bool:
+        """判断 text 是否指向现有命令，防止输入展开覆盖命令。"""
+        name = text.partition(" ")[0]
+        return name in self.commands or name in self.reserved
+
+    async def prepare_input(self, text: str) -> str | None:
+        """处理用户输入再展开技能与模板。已被消费时返回 None，转换异常向上传递。"""
+        if self.is_command(text):
+            return text
+        if self.process_input:
+            text = await self.process_input(text)
+            if text is None:
+                return None
+        return self.expand(text)
+
+    async def close(self) -> None:
+        """先结束审批和进行中的任务，再通知资源持有者释放订阅。重复关闭无副作用。"""
+        if self.on_exit:
+            self.on_exit()
+            self.on_exit = None
+        if self.agent.state.running:
+            self.agent.abort()
+            await self.agent.wait_for_idle()
+        if self.on_shutdown:
+            shutdown, self.on_shutdown = self.on_shutdown, None
+            await shutdown()
 
     def refresh(self) -> None:
         """按当前活动工具重建系统分节。读取失败时向上传递文件异常。"""
@@ -67,6 +86,9 @@ class App:
         )
         if prompt.forced is None:
             prompt.sections.update(self.sections)
+            # 课程的 bash 不支持任意文件读取，没有 read 时不能引导模型加载技能。
+            if "read" not in self.agent.tools:
+                prompt.sections.pop("skills", None)
         self.agent.instructions = prompt
 
     def specs(self) -> list[ToolSpec]:
@@ -97,7 +119,9 @@ class App:
         if self.args.prompt is not None:
             if self.args.example:
                 print("章节任务", self.args.prompt)
-            await self.agent.prompt(self.expand(self.args.prompt))
+            text = await self.prepare_input(self.args.prompt)
+            if text is not None:
+                await self.agent.prompt(text)
             return
         print("会话 /session /tree /label /fork /fork-at /clone /tokens /compact /summarize")
         print("资源 /skill:名称 参数", *self.commands)
@@ -105,7 +129,7 @@ class App:
             self.agent,
             queues=True,
             handler=self.handle,
-            expand=self.expand,
+            expand=self.prepare_input,
             on_exit=self.on_exit,
         )
 
@@ -118,7 +142,9 @@ def options(example: str, extra: Options | None = None) -> argparse.Namespace:
         parser.add_argument(
             "--skill", type=Path, action="append", default=[], help="可信技能目录或文件，可重复"
         )
-        parser.add_argument("--no-skills", action="store_true", help="禁用技能索引和展开")
+        parser.add_argument(
+            "--no-skills", action="store_true", help="跳过默认目录和样例，保留显式 --skill"
+        )
         if extra:
             extra(parser)
 
@@ -129,8 +155,6 @@ def options(example: str, extra: Options | None = None) -> argparse.Namespace:
         raise SystemExit("离线实验使用固定的技能资源和独立会话。")
     if args.show_context and args.prompt is not None:
         raise SystemExit("--show-context 与 --prompt 不能同时使用。")
-    if args.no_skills and args.skill:
-        raise SystemExit("--no-skills 与 --skill 不能同时使用。")
     return args
 
 
@@ -158,8 +182,10 @@ def assemble(
     manager: SessionManager,
     backend: StreamProvider,
     config: Settings | None,
+    *,
+    subscribe_console: bool = True,
 ) -> App:
-    """连接 S07 的执行器与 S11 的路径和预算，返回尚未装入资源的应用。配置错误向上传递。"""
+    """装配会话与执行器。subscribe_console 控制终端订阅，配置错误向上传递。"""
     tools = build_tools(manager.cwd)
     executor = setup(tools, args)
     budget = Budget(
@@ -168,7 +194,8 @@ def assemble(
         args.keep_recent_tokens,
         not args.no_auto_compact,
     )
-    agent = Session(
+    session_type = getattr(args, "session_type", AgentSession)
+    agent = session_type(
         backend,
         tools,
         manager,
@@ -180,7 +207,8 @@ def assemble(
         api=config.protocol if config else "chat",
     )
     console = Console(args.events)
-    agent.subscribe(console)
+    if subscribe_console:
+        agent.subscribe(console)
     return App(agent, args, config, console)
 
 
@@ -209,11 +237,14 @@ def launch(
         config = model_config(args, manager)
         async with open_stream_provider(config) if config else nullcontext(replay()) as backend:
             app = assemble(args, manager, backend, config)
-            install(app)
-            app.refresh()
-            if args.demo:
-                await demo(app)
-            else:
-                await app.serve()
+            try:
+                install(app)
+                app.refresh()
+                if args.demo:
+                    await demo(app)
+                else:
+                    await app.serve()
+            finally:
+                await app.close()
 
     run(main)

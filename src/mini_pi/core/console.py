@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import inspect
 import sys
 from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING
@@ -64,7 +65,7 @@ async def interactive(
     *,
     queues: bool,
     handler: Callable[[str, str], Awaitable[bool]] | None = None,
-    expand: Callable[[str], str] | None = None,
+    expand: Callable[[str], str | Awaitable[str | None]] | None = None,
     on_exit: Callable[[], None] | None = None,
 ) -> None:
     """交互处理队列与命令。expand 展开输入，on_exit 解除等待中的确认，错误交给终端。"""
@@ -85,6 +86,10 @@ async def interactive(
             print(f"本次任务停止：{exc}", file=sys.stderr)
         finally:
             print("[空闲]", flush=True)
+
+    async def prepare(text: str) -> str | None:
+        value = expand(text) if expand else text
+        return await value if inspect.isawaitable(value) else value
 
     while True:
         text = await _input()
@@ -107,7 +112,9 @@ async def interactive(
                 "/steer",
                 "/follow",
             }:
-                expanded = expand(text)
+                expanded = await prepare(text)
+                if expanded is None:
+                    continue
                 if expanded != text:
                     text, command = expanded, ""
 
@@ -131,10 +138,16 @@ async def interactive(
                     "已清空消息和队列，工作区不变。" if queues else "已清空消息，工作区不变。"
                 )
             elif queues and command == "/steer":
-                agent.steer(expand(argument) if expand else argument)
+                prepared = await prepare(argument)
+                if prepared is None:
+                    continue
+                agent.steer(prepared)
                 print("已收到插话。")
             elif queues and command == "/follow":
-                agent.follow_up(expand(argument) if expand else argument)
+                prepared = await prepare(argument)
+                if prepared is None:
+                    continue
+                agent.follow_up(prepared)
                 print("追问已排队。")
             elif command.startswith("/") and command != "/continue":
                 if handler is None or not await handler(command, argument):

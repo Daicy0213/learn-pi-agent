@@ -5,6 +5,7 @@ import json
 import os
 import sys
 from collections.abc import AsyncIterator
+from uuid import uuid4
 
 from mini_pi.extensions import Extensions
 from mini_pi.tools import Tool
@@ -64,6 +65,59 @@ class SubagentTool(Tool):
         unpack(arguments)
 
 
+async def read_events(pi: Extensions, agent: str, stream: asyncio.StreamReader) -> str:
+    """按行消费子角色 agent 的事件，报告进度并返回有序摘要。缺失终态或协议损坏时拒绝。"""
+    job = uuid4().hex[:8]
+    tools = []
+    turns = tokens = 0
+    answer = None
+    while line := await stream.readline():
+        try:
+            event = json.loads(line)
+        except (ValueError, UnicodeError) as exc:
+            raise ValueError("子进程返回了无效 JSONL。") from exc
+        if not isinstance(event, dict) or answer is not None:
+            raise ValueError("子任务事件顺序错误。")
+        if event.get("type") == "result":
+            answer = event.get("answer")
+            if not isinstance(answer, str) or not answer.strip() or len(answer) > 4000:
+                raise ValueError("子任务结论为空或超过 4000 个字符。")
+            continue
+        if event.get("type") == "error":
+            raise ValueError(f"子任务 {agent} 执行失败。")
+        if event.get("type") != "message_end":
+            continue
+        message = event.get("message")
+        if not isinstance(message, dict) or message.get("role") not in (
+            "assistant",
+            "toolResult",
+        ):
+            raise ValueError("无效的子任务消息。")
+        if message["role"] == "assistant":
+            names, usage = message.get("tools"), message.get("usage")
+            count = usage.get("totalTokens") if isinstance(usage, dict) else None
+            if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+                raise ValueError("子任务的工具记录无效。")
+            if type(count) is not int or count < 0:
+                raise ValueError("子任务的用量记录无效。")
+            turns += 1
+            tools.extend(names)
+            tokens += count
+        pi.events.emit(
+            "subagent:progress",
+            {
+                "job": job,
+                "agent": agent,
+                "role": message["role"],
+                "turns": turns,
+                "tokens": tokens,
+            },
+        )
+    if answer is None or not turns:
+        raise ValueError("子任务未产生完整的回答。")
+    return f"{agent} · {turns} 轮 · 工具 {tools} · {tokens} Token\n{answer}"
+
+
 async def child(pi: Extensions, agent: str, task: str) -> str:
     """向独立进程传递 agent、task 和模型配置，返回摘要。取消或超时时终止并回收进程。"""
     if len(task) > 12000:
@@ -113,7 +167,12 @@ async def child(pi: Extensions, agent: str, task: str) -> str:
     )
     try:
         async with asyncio.timeout(90):
-            output, _ = await process.communicate(json.dumps(request).encode())
+            process.stdin.write(json.dumps(request).encode())
+            await process.stdin.drain()
+            process.stdin.close()
+            # 先排空 stdout 再等待退出，避免子进程被填满的管道阻塞。
+            result = await read_events(pi, agent, process.stdout)
+            await process.wait()
     except TimeoutError:
         raise ValueError("子任务超过 90 秒。") from None
     finally:
@@ -125,8 +184,7 @@ async def child(pi: Extensions, agent: str, task: str) -> str:
             await process.wait()
     if process.returncode:
         raise ValueError(f"子任务 {agent} 失败，退出码 {process.returncode}。")
-    result = json.loads(output)
-    return f"{agent} · {result['turns']} 轮 · 工具 {result['tools']}\n{result['answer']}"
+    return result
 
 
 async def schedule(pi: Extensions, arguments: dict) -> list[str]:
@@ -156,6 +214,9 @@ async def schedule(pi: Extensions, arguments: dict) -> list[str]:
 
 def register(pi: Extensions) -> None:
     """给 pi 注册异步子任务工具。仅在 S07 执行器内使用，不能被同步分发器直接调用。"""
+
+    if pi.app.args.events:
+        pi.events.on("subagent:progress", lambda row: print("子任务进度", row, flush=True))
 
     async def run(**arguments) -> AsyncIterator[str]:
         results = await schedule(pi, arguments)

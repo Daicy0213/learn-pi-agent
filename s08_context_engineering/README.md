@@ -240,7 +240,7 @@ await emit({ type: "message_start", message });
 await emit({ type: "message_end", message });
 ```
 
-这里的类型、顺序和消息边界由循环定义。对照 [`EventBus` 接口](https://github.com/earendil-works/pi/blob/23b38e60d3506a7fefc2b31db65e680f4d7a8350/packages/coding-agent/src/core/event-bus.ts)与[扩展 API 的 `events` 字段](https://github.com/earendil-works/pi/blob/23b38e60d3506a7fefc2b31db65e680f4d7a8350/packages/coding-agent/src/core/extensions/types.ts)，扩展可以自己决定频道和载荷。比如扩展 A 用 `pi.events.emit("review:ready", { files: 2 })`，扩展 B 用 `pi.events.on("review:ready", handler)` 接收。这个通知不会自动成为应用消息，也不会自动进入模型上下文。S08 没有实现扩展总线。
+这里的类型、顺序和消息边界由循环定义。对照 [`EventBus` 接口](https://github.com/earendil-works/pi/blob/23b38e60d3506a7fefc2b31db65e680f4d7a8350/packages/coding-agent/src/core/event-bus.ts)与[扩展 API 的 `events` 字段](https://github.com/earendil-works/pi/blob/23b38e60d3506a7fefc2b31db65e680f4d7a8350/packages/coding-agent/src/core/extensions/types.ts)，扩展可以自己决定频道和载荷。比如扩展 A 用 `pi.events.emit("review:ready", { files: 2 })`，扩展 B 用 `pi.events.on("review:ready", handler)` 接收。这个通知不会自动成为应用消息，也不会自动进入模型上下文。本章只讲两者的边界，完整的 Python 示例在 [S13 的 EventBus](../s13_extension_system/events.py)。
 
 ### 谁决定这次请求读取哪份历史
 

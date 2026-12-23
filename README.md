@@ -45,15 +45,23 @@
 | 章节 | 核心问题 | 读代码时先看这里 |
 |---|---|---|
 | [S12 · Skills 与渐进式披露](s12_skills/README.md) | 怎样让模型按需获取专业知识？ | [发现、索引和展开](s12_skills/code.py) · [技能样例](s12_skills/examples/boundary-review/SKILL.md) |
-| [S13 · 扩展系统](s13_extension_system/README.md) | 命令、工具和 Hook 各自能改变什么？ | [扩展注册与分发](s13_extension_system/code.py) · [外部扩展](s13_extension_system/examples/line_count.py) |
-| [S14 · 编写扩展](s14_building_extensions/README.md) | 谁能批准写入，计划与子任务怎样限制行动范围？ | [权限与计划](s14_building_extensions/code.py) · [委派](s14_building_extensions/subagent.py) · [子进程](s14_building_extensions/worker.py) |
+| [S13 · 扩展系统](s13_extension_system/README.md) | 命令、工具和 Hook 各自能改变什么？ | [扩展注册与分发](s13_extension_system/code.py) · [会话钩子](s13_extension_system/session.py) · [EventBus](s13_extension_system/events.py) · [外部扩展](s13_extension_system/examples/line_count.py) |
+| [S14 · 编写扩展](s14_building_extensions/README.md) | 谁能批准写入，计划与子任务怎样限制行动范围？ | [权限与计划](s14_building_extensions/code.py) · [委派](s14_building_extensions/subagent.py) · [子进程事件流](s14_building_extensions/worker.py) |
+
+这三章逐步回答一个问题，怎样为 Agent 增加能力，同时控制它能看到什么、能执行什么？先在 S12 检查三次真实文件读取，再看 S13 的扩展通知，最后在 S14 区分子任务进度和父工具回执。以下实验不用 API 密钥。
+
+```bash
+uv run python s12_skills/code.py --demo --events
+uv run python s13_extension_system/code.py --demo --extension s13_extension_system/examples/line_count.py
+uv run python s14_building_extensions/code.py --demo --events
+```
 
 ## 第五阶段 · 完整系统与架构设计
 
 | 章节 | 核心问题 | 读代码时先看这里 |
 |---|---|---|
-| [S15 · 组装 Mini Pi](s15_mini_pi/README.md) | 如何把已有组件装配为可交互、恢复和嵌入的应用？ | [装配与资源释放](s15_mini_pi/code.py) · [CLI](s12_skills/cli.py) |
-| [S16 · 架构剖析](s16_architecture/README.md) | 怎样证明工具结果已经进入下一次模型请求？ | [请求观测与事件订阅](s16_architecture/code.py) · [端到端测试](tests/test_mini_pi.py) |
+| [S15 · 组装 Mini Pi 与四种运行模式](s15_mini_pi/README.md) | 一份会话如何同时服务终端、脚本和编辑器？ | [装配与前端](s15_mini_pi/code.py) · [事件编码](s15_mini_pi/events.py) · [RPC](s15_mini_pi/rpc.py) |
+| [S16 · 信任边界与用量观测](s16_architecture/README.md) | 如何限制进程权限，核实工具回执，区分进程、全树和子任务用量？ | [追踪实现](s16_architecture/code.py) · [容器](s16_architecture/container/Dockerfile) · [核验](s16_architecture/container/check.py) |
 
 每章用 SVG 展示组件关系，用 Mermaid 展开时序、分支或状态变化。可先运行本章 `--demo`，再对照 `code.py` 阅读。S12–S16 的新机制保留在首次讲解的章节中，后续通过 `mini_pi` 导入同一份实现。
 
@@ -179,11 +187,21 @@ uv run python s16_architecture/code.py --workspace examples/workspace --read-onl
 
 | 起始章节 | 新增入口 | 验证重点 |
 |---|---|---|
-| S12 | `--skill 路径`、`--no-skills`、`/skills`、`/skill:名称 参数` | 可见索引和手动展开。项目技能需要 `--trust-project` |
+| S12 | `--skill 路径`、`--no-skills`、`/skills`、`/skill:名称 参数` | `--no-skills` 关闭默认来源，仍可指定 `--skill`。项目自动发现需要 `--trust-project` |
 | S13 | `--extension 文件.py`、`/focus [重点]`、工具 `outline` | `/focus -` 清空重点。按活动分支恢复 |
 | S14 | `--permission-gate`、`--plan`、`/plan on`、`/plan execute`、`/plan off`、`/todos`、工具 `subagent` | 运行中按编号 `/approve` 或 `/deny`。子任务单独计费 |
-| S15 | `uv run mini-pi`、`--tools read,outline` | 白名单约束顶层工具，退出计划模式仍然生效 |
-| S16 | 自动打印模型请求与工具提交摘要 | 请求数可能包含摘要生成，不含子进程的独立请求 |
+| S15 | `uv run mini-pi`、`-p`、`--mode json`、`--mode rpc` | 区分命令响应、`agent_end` 和 `agent_settled`。`--tools` 限制顶层工具 |
+| S16 | 同一组前端，增加请求、回执与 Token 统计 | 父进程计入摘要请求，子任务用量单列。机器模式下报告写入 stderr |
+
+下面三条命令分别只取最终回答、观察 JSONL 事件和运行双向 RPC 客户端，都无需密钥。
+
+```bash
+uv run mini-pi --demo -p
+uv run mini-pi --demo --mode json
+uv run python -m s15_mini_pi.rpc_client
+```
+
+[S15 协议实验](s15_mini_pi/README.md)包含八条文本命令与客户端示例。[S16 容器实验](s16_architecture/README.md)可以在 Docker 中断网复跑，验证只读源码与可写练习目录。其他章节不要求安装 Docker。
 
 > [!WARNING]
 > **仅加载已审查的扩展。** `--extension` 会执行 Python 文件，预览与离线回放也一样。`--read-only` 和审批只约束工具分发。内置子任务使用独立进程和仅有 `read` 的注册表，与父任务共享工作目录和系统账户权限。`--permission-gate` 是可选策略，单次运行没有人工确认渠道时会拒绝写入。
@@ -255,7 +273,7 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-要运行 DeepSeek 的[第一阶段](tests/test_live.py)、[第二阶段](tests/test_streaming_live.py)、[第三阶段](tests/test_sessions_live.py)及[第四、第五阶段](tests/test_final_live.py)集成测试，显式执行 `uv run pytest -q -m live`。S01–S04 各用 Chat Completions 和 Messages 复跑同一章的任务，S05–S07 使用 Chat Completions。分页测试另外验证两种协议都能传递整数行号并只返回目标行。第三阶段通过两种协议验证系统指令、Token 用量、会话重开与压缩后的连续问答，并用 Chat 检查真实读取与分支摘要。S12–S16 验证技能读取、大纲工具、真实子进程、报告写入和请求追踪。其他厂商使用[离线协议测试](tests/test_providers.py)，未接入真实账户验证。
+要运行 DeepSeek 的[第一阶段](tests/test_live.py)、[第二阶段](tests/test_streaming_live.py)、[第三阶段](tests/test_sessions_live.py)及[第四、第五阶段](tests/test_final_live.py)集成测试，显式执行 `uv run pytest -q -m live`。S01–S04 各用 Chat Completions 和 Messages 复跑同一章的任务，S05–S07 使用 Chat Completions。分页测试另外验证两种协议都能传递整数行号并只返回目标行。第三阶段通过两种协议验证系统指令、Token 用量、会话重开与压缩后的连续问答，并用 Chat 检查真实读取与分支摘要。S12–S16 验证技能读取、大纲工具、真实子进程、报告写入、RPC 命令响应、会话空闲事件与用量追踪。其他厂商使用[离线协议测试](tests/test_providers.py)，未接入真实账户验证。
 
 <details>
 <summary>常见问题</summary>

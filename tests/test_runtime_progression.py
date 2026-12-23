@@ -22,9 +22,16 @@ from s08_context_engineering import code as s08
 from s09_session_persistence import code as s09
 from s10_session_tree import code as s10
 from s11_context_compaction import code as s11
+from s12_skills import code as s12
+from s13_extension_system import code as s13
+from s14_building_extensions import code as s14
+from s15_mini_pi import code as s15
+from s16_architecture import code as s16
 
 
-@pytest.mark.parametrize("lesson", [s04, s05, s06, s07, s08, s09, s10, s11])
+@pytest.mark.parametrize(
+    "lesson", [s04, s05, s06, s07, s08, s09, s10, s11, s12, s13, s14, s15, s16]
+)
 def test_demo_only_imports_current_and_earlier_lessons(lesson, tmp_path: Path) -> None:
     """在新解释器从临时目录运行章节，检测共享模块是否暗中加载后续实现。"""
     script = """

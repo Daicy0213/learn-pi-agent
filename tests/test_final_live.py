@@ -1,6 +1,8 @@
 """显式运行 -m live，使用独立样例和 DeepSeek 验证第四、第五阶段真实命令入口。"""
 
+import json
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -72,3 +74,61 @@ def test_application_live(lesson, protocol, tmp_path: Path, monkeypatch, capsys)
             assert "write" in names and "100" in report and report in evidence
         if lesson == s16:
             assert "模型请求" in out and "回执提交顺序" in out
+
+
+def test_rpc_live(tmp_path: Path) -> None:
+    """向独立的 S16 进程提交一个读取任务，核对 RPC 事件、持久记录及用量信号。"""
+    shutil.copyfile(EXAMPLE, tmp_path / EXAMPLE.name)
+    command = [
+        sys.executable,
+        "-X",
+        "utf8",
+        "-m",
+        "s16_architecture.code",
+        "--provider",
+        "deepseek",
+        "--protocol",
+        "chat",
+        "--mode",
+        "rpc",
+        "--workspace",
+        str(tmp_path),
+        "--agent-dir",
+        str(tmp_path / "config"),
+        "--session-dir",
+        str(tmp_path / "sessions"),
+        "--tools",
+        "read",
+        "--no-context-files",
+        "--no-prompt-templates",
+        "--no-skills",
+        "--read-only",
+    ]
+    request = {"id": "p", "type": "prompt", "message": "用 read 读取 shipping.py，答出函数名。"}
+    result = subprocess.run(
+        command,
+        input=json.dumps(request).encode() + b"\n",
+        capture_output=True,
+        timeout=100,
+        check=True,
+    )
+    rows = [json.loads(raw) for raw in result.stdout.split(b"\n") if raw]
+    assert rows[0] == {
+        "id": "p",
+        "type": "response",
+        "command": "prompt",
+        "success": True,
+        "data": {"disposition": "started"},
+    }
+    assert rows[-1] == {"type": "agent_settled", "aborted": False}
+    assert rows[-2]["type"] == "agent_end" and rows[-2]["status"] == "ok"
+    messages = rows[-2]["messages"]
+    assert any(
+        m["role"] == "toolResult" and m["toolName"] == "read" and not m["isError"]
+        for m in messages
+    )
+    tokens = sum(m["usage"]["totalTokens"] for m in messages if m["role"] == "assistant")
+    assert tokens > 0 and f"'total': {tokens}," in result.stderr.decode()
+    (path,) = (tmp_path / "sessions").rglob("*.jsonl")
+    saved = SessionManager.open(path).messages()
+    assert [m["content"] for m in saved] == [m["content"] for m in messages]

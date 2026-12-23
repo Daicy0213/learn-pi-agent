@@ -1,16 +1,18 @@
-# S15 · 组装 Mini Pi
+# S15 · 组装 Mini Pi 与四种运行模式
 
 [课程首页](../README.md)　/　第五阶段 · 完整系统与架构设计　/　**S15**
 
-> **如何将一个可复用的 Agent 核心组合成可交互、可恢复、可测试的编程助手？**
+> **当终端、自动化脚本和编辑器共用一个 Agent，谁拥有会话，谁决定一次请求何时完成？**
 
-[装配入口](code.py) · [终端与资源](../s12_skills/cli.py) · [会话运行时](../s11_context_compaction/code.py) · [端到端测试](../tests/test_mini_pi.py)
+[装配入口](code.py) · [事件编码](events.py) · [RPC 服务](rpc.py) · [客户端](rpc_client.py) · [协议测试](../tests/test_modes.py)
 
 ## 1. 组装一个系统时先决定谁拥有状态
 
 一个能运行的循环只需要模型、工具和历史。真正长期使用时，终端可能关闭，模型客户端可能需要替换，同一会话可能切到另一条分支。到底哪些对象应当重新创建，哪些信息需要沿用？
 
 本章将对象放到各自的生命周期里。任务结束，可以继续复用会话。进程结束，连接和订阅随之释放。下一次启动，根据日志恢复已提交的消息和扩展状态，重新创建能够操作当前环境的对象。
+
+先想象三个调用者。人希望边看边追问，脚本只想拿到结果，编辑器需要在回答尚未生成时发送取消。它们可以共享一次工具调用的全部语义，差别落在输入是否持续开放、输出包含哪些记录、谁负责等待上。
 
 ## 2. 从装配图看依赖方向
 
@@ -33,9 +35,20 @@
 manager = manager or workspace(args)
 config = None if backend is not None else model_config(args, manager)
 async with connection as provider:
-    app = assemble(args, manager, wrap(provider) if wrap else provider, config)
-    compose(app)
-    yield app
+    app = assemble(
+        args,
+        manager,
+        wrap(provider) if wrap else provider,
+        config,
+        subscribe_console=args.interactive,
+    )
+    try:
+        pi = compose(app)
+        if on_bind:
+            on_bind(pi)
+        yield app
+    finally:
+        await app.close()
 ```
 
 1. `workspace` 先选择会话。恢复文件可能带来不同的工作目录，所以要先知道目录，才能创建工具。
@@ -43,7 +56,7 @@ async with connection as provider:
 3. [assemble](../s12_skills/cli.py) 创建工作区工具、执行器、压缩预算、会话和事件订阅。此时还没有请求 LLM。
 4. `compose` 装载资源、绑定策略、恢复扩展状态。离开 `async with` 时结束待审批请求、取消尚未完成的任务，最后关闭应用自己创建的客户端。
 
-给 `backend` 传入测试提供方时，调用者保留对它的所有权。额外的 `wrap` 可以观测模型请求，下一章会真正用到它。
+给 `backend` 传入测试提供方时，调用者保留对它的所有权。`wrap` 能观测模型请求，`on_bind` 能订阅已装配的扩展。下一章会同时用到它们。
 
 ## 4. 同一组工具为什么有三个集合
 
@@ -74,7 +87,20 @@ uv run mini-pi --tools read,outline,write --show-context --no-context-files
 
 对照两次输出中的工具列表和系统指令。若只选择 `outline`，应用会移除依赖 `read` 的自动技能提示。用户显式展开技能仍是一次输入操作。
 
-## 5. 一次请求的两条返回路径
+## 5. 四种前端如何共用两条返回路径
+
+![四种前端共用一个 AgentSession，最终文本和事件各走一条路径，RPC 还要处理命令响应。](images/modes.svg)
+
+| 前端 | 输入 | stdout | 何时结束 |
+|---|---|---|---|
+| Interactive · 默认 | 终端连续输入 | 状态、工具进度与增量文本 | `exit` 等待在途任务 |
+| Print · `-p` 或 `--mode print` | 一个问题或管道文本 | 最终回答 | 请求返回后退出 |
+| JSON · `--mode json` | 同 Print | 首行 `session`，随后每个事件一行 | 单次操作后退出 |
+| RPC · `--mode rpc` | 持续读入 JSONL 命令 | 响应与事件交错，无会话头 | stdin 到达 EOF 后等待在途任务 |
+
+[serve](code.py) 是阅读起点。终端复用 S12 的 `App.serve`。Print 等待 `answer = await app.agent.prompt(text)`。JSON 和 RPC 用 `app.agent.subscribe(lines.observe)` 接收同一条事件流，并在退出前退订。把 `print` 理解为消费返回值，把 `json` 理解为消费事件，就能解释为什么一个流式模型也能只输出最后一句。
+
+### 一次请求的两条返回路径
 
 ```mermaid
 flowchart TD
@@ -93,6 +119,14 @@ flowchart TD
 ```
 
 增量文本先到终端，完整消息才进入提交路径。中途断流时，屏幕上可能出现过半句话，下一次打开日志未必有这半句话。工具还多一个边界，真实文件变化发生在回执提交之前。异常恢复不能靠重新执行全部工具完成。
+
+### 事件流、磁盘记录和命令响应
+
+[JsonLines.observe](events.py) 将 S04 的 `Event` 转成外部记录。`message_update` 只发这一个增量，`message_end` 给出完整消息。`turn_end.toolResults` 与 `agent_end.messages` 会再次引用已提交的消息。把四类记录都当成新消息追加，客户端就会重复显示回答、重复计算用量。用 `toolCallId` 关联同一轮的工具开始、执行结束与提交。
+
+S09 的磁盘 JSONL 包含 `id` 和 `parentId`，可以重建分支。JSON 模式的同名 `session` 头后面跟着运行事件，可能包括未提交的增量。RPC 的 `response.id` 则属于客户端命令。**三者的文件分隔方式相同，记录语义各自独立。**
+
+[output_stream](code.py) 先保存原始 stdout 的二进制流。机器模式关闭终端监听，并把普通 `print` 重定向到 stderr，包括扩展和 S16 的报告。编码器写 UTF-8 后补一个 LF 并刷新，读端使用二进制 `readline`。字符串中允许 U+2028 和 U+2029，`str.splitlines()` 会错误地把它们也切开。扩展若直接向文件描述符 1 写字节，仍能破坏协议，只应加载可信代码。
 
 ## 6. 在自己的程序中嵌入 Mini Pi
 
@@ -125,9 +159,47 @@ async def example():
 asyncio.run(example())
 ```
 
-回放器只决定何时调用 `outline`，函数名称由 AST 解析器产生。若要测试显式技能输入，调用 `await app.agent.prompt(app.expand(text))`。直接传给 Agent 的文本已经处在命令行展开之后的层次。
+回放器只决定何时调用 `outline`，函数名称由 AST 解析器产生。直接调用 Agent 会跳过命令和输入钩子。要模拟机器前端，先用 `await prepare(app, text)`，返回 `None` 代表输入已被消费，其他结果再交给 Agent。需要隔离进程、让另一种语言驱动 Agent 时，继续看下面的 RPC。
 
-## 7. 三组可重复的端到端实验
+### RPC 为什么需要后台任务
+
+`stdin` 上每行是一个命令对象。`type` 必填，可选的字符串 `id` 由调用方分配。没有 JSON-RPC 2.0 的 `method` 和 `params` 包装。以下两行分属输入和输出。
+
+```json
+{"id":"p","type":"prompt","message":"检查运费函数"}
+```
+
+```json
+{"id":"p","type":"response","command":"prompt","success":true,"data":{"disposition":"started"}}
+```
+
+```mermaid
+flowchart TD
+    A["prompt 进入预处理"] --> B{"命令或输入钩子消费了吗"}
+    B -->|已消费| H["handled · 不会启动新运行"]
+    B -->|未消费| C{"Agent 正在运行吗"}
+    C -->|空闲| D["started · 创建后台任务"]
+    C -->|忙且指定策略| Q["queued · 投递到 S06 队列"]
+    C -->|忙且无策略| E["失败响应 · 当前任务继续"]
+    D --> R["执行轮次与工具"]
+    Q -.-> R
+    R --> F["agent_end · 一次底层运行结束"]
+    F --> G["agent_settled · 自动工作已结束"]
+```
+
+在 [Rpc.dispatch](rpc.py) 里，`asyncio.create_task` 让命令读取器可以继续工作。如果在读取器里直接等待完整回答，`abort` 只能在回答结束后才被读取。每条命令得到一次响应，运行事件属于会话，不能按命令 ID 过滤所有事件。
+
+| 命令 | 处理规则 |
+|---|---|
+| `prompt` | 空闲时启动。运行中指定 `"streamingBehavior":"steer"` 或 `"followUp"`。扩展命令如 `/focus` 可直接返回 `handled` |
+| `steer`、`follow_up` | 分别在轮次边界、任务自然停止时消费。空闲时可预先排队，等待下一次启动。扩展命令不能排队 |
+| `get_state`、`clear_queue` | 查看 `isStreaming` 和 `pendingMessageCount`，或取回并清空还没投递的两条队列 |
+| `abort` | 请求取消并等待收尾，不回滚文件。要丢弃尚未投递的输入可另发 `clear_queue` |
+| `get_messages`、`get_session_stats` | 分别查看当前路径的应用消息和整棵树的累计统计 |
+
+已经 `started` 后出现的后端错误由课程事件 `run_error` 表示，不会再发第二次命令响应。`agent_settled.aborted` 区分取消。`handled` 没有新的运行可等，`queued` 也不保证单独产生一次 `agent_settled`。完整双向示例见 [rpc_client.py](rpc_client.py)。
+
+## 7. 从离线协议到真实会话
 
 ### A · 关闭应用后恢复
 
@@ -155,6 +227,32 @@ uv run mini-pi --workspace examples/workspace --tools read,outline --continue
 ```
 
 第二条进入交互。用 `/tree` 查看节点，再问「上次读到哪个比较符？」。`--continue` 查找这个目录最近的会话，若需要复现实验中的精确路径，使用 `--session 文件路径`。输入 `exit` 退出。
+
+### D · 对照同一任务的三种机器输出
+
+```bash
+uv run mini-pi --demo -p
+uv run mini-pi --demo --mode json
+uv run python -m s15_mini_pi.rpc_client
+uv run pytest -q tests/test_modes.py
+```
+
+前两条使用相同的离线脚本，实际执行一次 `read`。第三条启动 `--demo --mode rpc` 子进程，先运行任务，收到 `agent_settled` 再取统计。预期看到 1 条用户消息、2 条助手消息、1 次调用和 1 条工具结果。`totalMessages` 还计入系统消息。离线提供方仅预置这一项任务，输入文字不会改变脚本。交互式 `--demo` 仍运行 A 的跨会话实验。
+
+改用真实模型时去掉 `--demo`。下例只开放读取，使用环境中配置的服务，调用会产生用量。
+
+```bash
+uv run mini-pi --mode json --no-session --workspace examples/workspace --tools read --prompt "读 shipping.py，返回运费条件。"
+uv run mini-pi --mode rpc --no-session --workspace examples/workspace --tools read
+```
+
+在第二个进程里逐行输入以下命令。先看 `get_state` 的会话 ID。第二行提交后可立即再次查询状态，等 `agent_settled` 出现后再输入第三行。结束时关闭 stdin。
+
+```jsonl
+{"id":"state","type":"get_state"}
+{"id":"read","type":"prompt","message":"请用 read 查看 shipping.py。"}
+{"id":"history","type":"get_messages"}
+```
 
 ## 8. 故障属于哪个生命周期
 
@@ -184,6 +282,28 @@ const session = new AgentSession({
 ```
 
 官方以组合方式把 Agent 交给 AgentSession。课程沿用 S09 的继承写法，在 `_emit` 上连接日志，并用独立的 `App` 装配外部资源。继承使教学代码较短，但读者需要同时理解基类和子类的提交顺序。若一个应用需要在运行中替换整个 Agent 对象，官方的组合方式更容易单独管理生命周期。
+
+### 模式选择和运行完成由不同层决定
+
+[main.ts](https://github.com/earendil-works/pi/blob/23b38e60d3506a7fefc2b31db65e680f4d7a8350/packages/coding-agent/src/main.ts#L109-L125) 优先检查 RPC、JSON，接下来才看终端类型。以下是决定 Print 的分支。
+
+```typescript
+if (parsed.print || !stdinIsTTY || !stdoutIsTTY) {
+    return "print";
+}
+```
+
+Pi 会在重定向时自动选 Print。课程保留早期章节的默认交互和 `--prompt` 单次终端输出，脚本请显式加 `-p` 或 `--mode`。对照 [print-mode.ts](https://github.com/earendil-works/pi/blob/23b38e60d3506a7fefc2b31db65e680f4d7a8350/packages/coding-agent/src/modes/print-mode.ts#L77-L144)，JSON 在绑定扩展前先写会话头并订阅，普通文本等待最终回答。课程在装配完成后才监听 Agent，启动钩子的通知不在流内。
+
+[rpc-mode.ts](https://github.com/earendil-works/pi/blob/23b38e60d3506a7fefc2b31db65e680f4d7a8350/packages/coding-agent/src/modes/rpc/rpc-mode.ts#L409-L449) 将回复放在预检回调中。下面摘取该回调中的一句。
+
+```typescript
+output(success(id, "prompt", { disposition }));
+```
+
+结合 [AgentSession.prompt](https://github.com/earendil-works/pi/blob/23b38e60d3506a7fefc2b31db65e680f4d7a8350/packages/coding-agent/src/core/agent-session.ts#L2228-L2350) 看，命令被消费、输入排队、任务启动是三个独立出口。Pi 还在[会话层](https://github.com/earendil-works/pi/blob/23b38e60d3506a7fefc2b31db65e680f4d7a8350/packages/coding-agent/src/core/agent-session.ts#L1150-L1177)发出 `agent_settled`。课程把 S11 的溢出重试和压缩放在一次底层运行内，因此 `willRetry` 为 `false`，等 `agent.prompt` 收尾后才发空闲事件。
+
+> **实现范围**　这是固定版本[文本协议](https://github.com/earendil-works/pi/blob/23b38e60d3506a7fefc2b31db65e680f4d7a8350/packages/coding-agent/docs/rpc.md)的八条命令子集。未复现图片、扩展 UI 往返、切换会话、完整重试与队列事件，也没有全部厂商增量字段、价格和耗时。课程用同步写入施加背压，客户端要持续读 stdout。JSON 和 RPC 会暴露消息及工具参数，不应直接作为脱敏日志。
 
 ## 10. 动手练习
 

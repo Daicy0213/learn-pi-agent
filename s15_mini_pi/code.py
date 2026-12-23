@@ -1,8 +1,10 @@
 """S15 · 组合已经学过的服务、工具、会话、扩展和终端，对外提供可嵌入的 Mini Pi。"""
 
 import argparse
+import sys
 from collections.abc import AsyncIterator, Callable
-from contextlib import asynccontextmanager, nullcontext
+from contextlib import asynccontextmanager, nullcontext, redirect_stdout
+from typing import BinaryIO
 
 from mini_pi.ai import Text, ToolCall, ToolResult
 from mini_pi.ai.streaming import StreamProvider, open_stream_provider
@@ -12,6 +14,8 @@ from mini_pi.policies import configure, policies
 from mini_pi.session.manager import SessionManager
 from mini_pi.skills import App, assemble, model_config, options, run, workspace
 from mini_pi.skills import install as install_skills
+from s15_mini_pi.events import JsonLines
+from s15_mini_pi.rpc import Rpc, prepare, run_prompt
 
 PROMPT = (
     "先用 outline 定位 shipping.py 中的运费函数，再用 read 查看源码。"
@@ -21,8 +25,18 @@ PROMPT = (
 
 
 def cli_options(parser: argparse.ArgumentParser) -> None:
-    """增加进程级工具白名单。与上一章的运行时策略一起生效。"""
+    """向 parser 注册运行模式、工具范围与上一章的运行时策略。"""
     configure(parser)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument(
+        "--mode",
+        choices=("interactive", "print", "json", "rpc"),
+        default="interactive",
+        help="终端、最终文本、事件流或双向命令",
+    )
+    modes.add_argument(
+        "-p", "--print", dest="mode", action="store_const", const="print", help="只打印最终回答"
+    )
     parser.add_argument("--tools", help="只向模型提供选定工具，逗号分隔，如 read,outline")
 
 
@@ -36,8 +50,6 @@ def select_tools(pi: Extensions, selection: str | None) -> None:
     if missing := set(names) - pi.available.keys():
         raise ValueError(f"未知工具 {', '.join(sorted(missing))}")
     pi.available = {name: pi.available[name] for name in names}
-    if "read" not in pi.available:
-        pi.app.sections.pop("skills", None)
 
 
 def compose(app: App) -> Extensions:
@@ -59,24 +71,32 @@ async def create_mini_pi(
     backend: StreamProvider | None = None,
     manager: SessionManager | None = None,
     wrap: Callable[[StreamProvider], StreamProvider] | None = None,
+    on_bind: Callable[[Extensions], None] | None = None,
 ) -> AsyncIterator[App]:
-    """由 args 构建应用。可注入借用的 backend、manager 与观测包装 wrap。异常时释放自建连接。"""
+    """由 args 构建应用。可注入借用的 backend、manager 与观测包装 wrap。
+
+    on_bind 接收已绑定的扩展注册表。异常时释放应用与自建连接。"""
+    args.interactive = getattr(args, "mode", "interactive") == "interactive"
     manager = manager or workspace(args)
     config = None if backend is not None else model_config(args, manager)
     if backend is None and config is None:
         backend = Scripted()  # 预览不会发请求，误调用应明确失败。
     connection = open_stream_provider(config) if config else nullcontext(backend)
     async with connection as provider:
-        app = assemble(args, manager, wrap(provider) if wrap else provider, config)
-        compose(app)
+        app = assemble(
+            args,
+            manager,
+            wrap(provider) if wrap else provider,
+            config,
+            subscribe_console=args.interactive,
+        )
         try:
+            pi = compose(app)
+            if on_bind:
+                on_bind(pi)
             yield app
         finally:
-            if app.on_exit:
-                app.on_exit()
-            if app.agent.state.running:
-                app.agent.abort()
-                await app.agent.wait_for_idle()
+            await app.close()
 
 
 async def demo(args: argparse.Namespace) -> None:
@@ -110,18 +130,73 @@ async def demo(args: argparse.Namespace) -> None:
         print("两次装配共享同一日志", first.header["id"] == restored.header["id"])
 
 
+def output_stream(args: argparse.Namespace) -> BinaryIO | None:
+    """解析模式和管道输入，保留原始 stdout。参数冲突或空输入在打开模型前退出。"""
+    if args.mode == "interactive":
+        return None
+    if args.show_context or args.events:
+        raise SystemExit("预览和终端事件选项仅用于交互终端。")
+    if args.mode == "rpc":
+        if args.prompt is not None:
+            raise SystemExit("RPC 只从 stdin 读取命令，请移除 --prompt 或位置参数。")
+    elif args.prompt is None and not args.demo:
+        if sys.stdin.isatty():
+            raise SystemExit("请提供 --prompt 或通过管道输入问题。")
+        args.prompt = sys.stdin.buffer.read().decode("utf-8").strip()
+        if not args.prompt:
+            raise SystemExit("管道输入不能为空。")
+    return sys.stdout.buffer
+
+
+async def serve(app: App, output: BinaryIO | None) -> None:
+    """在已装配的 app 上选择一个前端。output 为原始标准输出，模型和协议错误向上传递。"""
+    if output is None:
+        await app.serve()
+        return
+    mode = app.args.mode
+    if mode == "print":
+        text = await prepare(app, app.args.prompt or "请检查 shipping.py。")
+        if text is not None:
+            answer = await app.agent.prompt(text)
+            output.write((answer + "\n").encode("utf-8"))
+            output.flush()
+        return
+
+    lines = JsonLines(app, output)
+    remove = app.agent.subscribe(lines.observe)
+    try:
+        if mode == "rpc":
+            await Rpc(app, lines).serve(sys.stdin.buffer)
+        else:
+            lines.send(app.agent.manager.header)
+            text = await prepare(app, app.args.prompt or "请检查 shipping.py。")
+            if text is not None:
+                await run_prompt(app, text, lines)
+    finally:
+        remove()
+
+
 def main() -> None:
-    """启动 mini-pi。默认交互，也可选择内置任务、预览或离线跨会话实验。"""
+    """启动 Mini Pi。默认保留交互、单次提问和恢复实验，机器模式独占标准输出。"""
     args = options(PROMPT, cli_options)
+    output = output_stream(args)
 
     async def start() -> None:
-        if args.demo:
+        if args.demo and output is None:
             await demo(args)
             return
-        async with create_mini_pi(args) as app:
-            await app.serve()
+        backend = None
+        if args.demo:
+            backend = Scripted(
+                [ToolCall("check", "read", {"path": "shipping.py", "offset": 6})],
+                [Text("离线回放结束。")],
+            )
+        async with create_mini_pi(args, backend=backend) as app:
+            await serve(app, output)
 
-    run(start)
+    # 只在独立 CLI 的生命周期内重定向，包括扩展加载、命令和退出时的普通 print。
+    with redirect_stdout(sys.stderr) if output is not None else nullcontext():
+        run(start)
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@
 import argparse
 import asyncio
 import re
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 
 from mini_pi.ai import AssistantMessage, Text, ToolCall
 from mini_pi.core.events import Event
@@ -24,7 +24,10 @@ class PermissionGate:
 
     def __init__(self, pi: Extensions) -> None:
         """向 pi 安装执行前钩子和两个在运行中可用的命令。"""
-        self.interactive = pi.app.args.prompt is None and not pi.app.args.demo
+        args = pi.app.args
+        self.interactive = (
+            args.prompt is None and not args.demo and getattr(args, "interactive", True)
+        )
         self.pending: asyncio.Future[bool] | None = None
         self.number = 0
         pi.on("tool_call", self.check)
@@ -73,6 +76,7 @@ class Progress:
     mode: str = "normal"
     steps: list[str] = field(default_factory=list)
     done: list[int] = field(default_factory=list)
+    tools_before: list[str] | None = None
 
 
 class Plan:
@@ -84,7 +88,9 @@ class Plan:
         self.progress = Progress()
         self.initial = True
         pi.on("session_start", self.restore)
+        pi.on("before_agent_start", self.prepare)
         pi.on("context", self.context)
+        pi.on("turn_end", self.track)
         pi.on("tool_call", self.guard)
         pi.on("agent_end", self.collect)
         pi.register_command("plan", self.switch)
@@ -94,6 +100,8 @@ class Plan:
         """按 manager 的当前路径重建进度。--plan 仅在首次启动时覆盖恢复值。"""
         self.progress = Progress(**self.pi.state("plan", {}))
         if self.initial and self.pi.app.args.plan:
+            if self.progress.tools_before is None:
+                self.progress.tools_before = list(self.pi.app.agent.tools)
             self.progress.mode = "plan"
             if not self.pi.app.args.show_context:
                 self.pi.save("plan", asdict(self.progress))
@@ -101,7 +109,13 @@ class Plan:
         self._activate()
 
     def _activate(self) -> None:
-        names = list(self.pi.available)
+        # 恢复时只能收窄当前宿主授予的集合，不从旧会话重新授予能力。
+        saved = self.progress.tools_before
+        names = (
+            list(self.pi.available)
+            if saved is None
+            else [n for n in saved if n in self.pi.available]
+        )
         if self.progress.mode == "plan":
             names = [name for name in names if name in self.pi.readable]
         self.pi.activate(names)
@@ -113,9 +127,14 @@ class Plan:
         if arg == "execute":
             if self.progress.mode != "plan" or not self.progress.steps:
                 raise ValueError("请先在计划模式中生成编号步骤。")
-            new = Progress("execute", self.progress.steps)
+            new = replace(self.progress, mode="execute", done=[])
         elif arg in {"on", "off"}:
-            new = Progress("plan" if arg == "on" else "normal")
+            previous = (
+                self.progress.tools_before
+                if self.progress.mode == "plan"
+                else list(self.pi.app.agent.tools)
+            )
+            new = Progress("plan" if arg == "on" else "normal", tools_before=previous)
         else:
             raise ValueError("可用 /plan on、/plan off 或 /plan execute")
         self.pi.save("plan", asdict(new))
@@ -129,38 +148,75 @@ class Plan:
             return "计划阶段只允许只读工具。"
         return None
 
-    def context(self, messages: list[dict]) -> None:
-        """按当前状态把临时指令放入请求副本，离开该阶段后不会残留指令。"""
+    def prepare(self, text: str) -> dict | None:
+        """为新任务 text 生成一条可审计的隐藏消息，普通模式不追加。"""
         p = self.progress
         if p.mode == "plan":
-            text = "当前仅制定计划。只读调查，最后以 1. 开始逐行列出步骤，不要执行。"
+            kind = "plan-mode-context"
+            note = "当前仅制定计划。只读调查，最后以 1. 开始逐行列出步骤，不要执行。"
         elif p.mode == "execute":
-            text = "按已确认的计划执行。仅当有证据时标注 [DONE:n]，n 为完成的序号。\n"
-            text += "\n".join(f"{i}. {s}" for i, s in enumerate(p.steps, 1) if i not in p.done)
+            kind = "plan-execution-context"
+            note = "按已确认的计划执行。仅当有证据时标注 [DONE:n]，n 为完成的序号。\n"
+            note += "\n".join(f"{i}. {s}" for i, s in enumerate(p.steps, 1) if i not in p.done)
         else:
-            return
-        messages.insert(0, {"role": "custom", "content": text, "customType": "plan-context"})
+            return None
+        return {"message": {"customType": kind, "content": note, "display": False}}
 
-    def collect(self, event: Event) -> None:
-        """只采纳成功结束时的最终助手文本，解析编号或 DONE 标记并保存到当前分支。"""
+    def context(self, messages: list[dict]) -> list[dict]:
+        """仅保留本阶段最新提醒。历史记录不删除，包含相同文字的用户原文不受影响。"""
+        active = {"plan": "plan-mode-context", "execute": "plan-execution-context"}
+        keep = active.get(self.progress.mode)
+        latest = next(
+            (
+                m
+                for m in reversed(messages)
+                if keep and m["role"] == "custom" and m.get("customType") == keep
+            ),
+            None,
+        )
+        return [
+            m
+            for m in messages
+            if m is latest
+            or m["role"] != "custom"
+            or m.get("customType") not in active.values()
+        ]
+
+    def track(self, event: Event) -> None:
+        """从成功轮次的助手消息提取完成标记，忽略重复或越界编号，写入异常向上传递。"""
         p = self.progress
-        if event.status != "ok" or p.mode == "normal":
+        if (
+            event.status != "ok"
+            or p.mode != "execute"
+            or not isinstance(event.message, AssistantMessage)
+        ):
             return
-        answer = self.pi.app.agent.state.messages[-1]
-        if not isinstance(answer, AssistantMessage):
-            return
-        if p.mode == "plan":
-            steps = re.findall(r"^[ \t]*\d+[.)、][ \t]+(.+)$", answer.text, re.M)
-            if not steps:
-                return
-            new = Progress("plan", steps)
-        else:
-            ids = {int(n) for n in re.findall(r"\[DONE:(\d{1,5})\]", answer.text)}
-            done = sorted(set(p.done) | {i for i in ids if 1 <= i <= len(p.steps)})
-            new = Progress("normal" if len(done) == len(p.steps) else "execute", p.steps, done)
+        ids = {int(n) for n in re.findall(r"\[DONE:(\d{1,5})\]", event.message.text)}
+        done = sorted(set(p.done) | {i for i in ids if 1 <= i <= len(p.steps)})
+        if done != p.done:
+            self._save(replace(p, done=done))
+
+    def _save(self, new: Progress) -> None:
         self.pi.save("plan", asdict(new))
         self.progress = new
         self.show("")
+
+    def collect(self, event: Event) -> None:
+        """运行成功后从最后的助手回答生成计划，或结束全部步骤已完成的执行阶段。"""
+        p = self.progress
+        if event.status != "ok" or p.mode == "normal":
+            return
+        if p.mode == "execute":
+            if p.steps and len(p.done) == len(p.steps):
+                self._save(replace(p, mode="normal"))
+            return
+        answer = next(
+            (m for m in reversed(event.messages) if isinstance(m, AssistantMessage)), None
+        )
+        if answer:
+            steps = re.findall(r"^[ \t]*\d+[.)、][ \t]+(.+)$", answer.text, re.M)
+            if steps:
+                self._save(replace(p, steps=steps, done=[]))
 
     def show(self, arg: str) -> None:
         """打印当前阶段和待办列表。命令参数 arg 保留给统一的命令接口。"""

@@ -2,16 +2,19 @@
 
 import argparse
 import asyncio
+import sys
 import time
 from collections import Counter
-from contextlib import aclosing
+from contextlib import aclosing, nullcontext, redirect_stdout
 from dataclasses import dataclass, field
+from typing import BinaryIO
 
-from mini_pi.ai import AssistantMessage, Message, Text, ToolCall, ToolResult, ToolSpec
+from mini_pi.ai import AssistantMessage, Message, Text, ToolCall, ToolResult, ToolSpec, Usage
 from mini_pi.ai.streaming import OutputStream, StreamProvider
-from mini_pi.application import cli_options, create_mini_pi
+from mini_pi.application import cli_options, create_mini_pi, output_stream, serve
 from mini_pi.core.events import Event
 from mini_pi.core.replay import Scripted
+from mini_pi.extensions import Extensions
 from mini_pi.skills import App, options, run
 
 PROMPT = (
@@ -28,6 +31,31 @@ class Trace:
     requests: int = 0
     runs: int = 0
     turn: int = 0
+    children: dict[str, int] = field(default_factory=dict)
+
+    def bind(self, pi: Extensions) -> None:
+        """订阅 pi 的子任务频道。应用关闭时由 S13 释放此订阅。"""
+        pi.events.on("subagent:progress", self.progress)
+
+    def progress(self, row: dict) -> None:
+        """保留每个 job 最近上报的累计 Token，工具回执重复携带的值无需再次相加。"""
+        if row["role"] == "assistant":
+            self.children[row["job"]] = row["tokens"]
+
+    def usage(self) -> dict:
+        """返回本次进程的已知用量和缺失次数。总数使用服务给出的值，子任务另外列出。"""
+        responses = [row for row in self.rows if row["kind"] == "response"]
+        known = [row for row in responses if row["tokens"] is not None]
+        return {
+            **{
+                key: sum(row[key] for row in known)
+                for key in ("input", "output", "cacheRead", "cacheWrite")
+            },
+            "total": sum(row["tokens"] for row in known) if known else None,
+            "missing": len(responses) - len(known),
+            "childJobs": len(self.children),
+            "childTokens": sum(self.children.values()),
+        }
 
     def record(self, kind: str, **fields) -> None:
         """记录 kind 及白名单字段 fields，不保留消息正文或模型配置。"""
@@ -58,6 +86,7 @@ class Trace:
         committed = [r["id"] for r in self.rows if r["kind"] == "commit"]
         lines = [
             f"运行 {self.runs} · 轮次 {counts['turn_start']} · 模型请求 {self.requests}",
+            f"本进程用量与子任务上报值 {self.usage()}",
             f"工具完成顺序 {finished} · 回执提交顺序 {committed}",
         ]
         for row in self.rows:
@@ -85,14 +114,15 @@ class Observed:
             tools=[tool.name for tool in tools],
         )
         start = time.perf_counter()
-        status, tokens, ids = "closed", None, []
+        status, ids = "closed", []
+        usage: Usage | None = None
         try:
             async with aclosing(self.inner.stream(messages, tools)) as stream:
                 async for item in stream:
                     if isinstance(item, AssistantMessage):
                         status = "response"
                         ids = [c.id for c in item.tool_calls]
-                        tokens = item.usage.total if item.usage else None
+                        usage = item.usage
                     yield item
         except asyncio.CancelledError:
             status = "aborted"
@@ -105,7 +135,11 @@ class Observed:
                 status,
                 request=number,
                 calls=ids,
-                tokens=tokens,
+                tokens=usage.total if usage else None,
+                input=usage.input if usage else None,
+                output=usage.output if usage else None,
+                cacheRead=usage.cacheRead if usage else None,
+                cacheWrite=usage.cacheWrite if usage else None,
                 ms=round((time.perf_counter() - start) * 1000, 1),
             )
 
@@ -138,18 +172,18 @@ async def demo(app: App, trace: Trace) -> None:
     print("已核对日志与下一轮请求", committed)
 
 
-async def inspect_run(args: argparse.Namespace) -> None:
-    """对真实应用或离线实验挂接两个观察点。关闭应用时输出统计，异常向上传递。"""
+async def inspect_run(args: argparse.Namespace, output: BinaryIO | None = None) -> None:
+    """挂接请求、事件和子任务观察点，保留前端输出 output。退出时打印统计，异常向上传递。"""
     trace = Trace()
     async with create_mini_pi(
-        args, backend=replay() if args.demo else None, wrap=trace.wrap
+        args, backend=replay() if args.demo else None, wrap=trace.wrap, on_bind=trace.bind
     ) as app:
         remove = app.agent.subscribe(trace.observe)
         try:
-            if args.demo:
+            if args.demo and output is None:
                 await demo(app, trace)
             else:
-                await app.serve()
+                await serve(app, output)
         finally:
             remove()
             print(trace.report())
@@ -158,7 +192,9 @@ async def inspect_run(args: argparse.Namespace) -> None:
 def main() -> None:
     """运行有观测记录的 Mini Pi，命令行与 S15 相同，失败时非零退出。"""
     args = options(PROMPT, cli_options)
-    run(lambda: inspect_run(args))
+    output = output_stream(args)
+    with redirect_stdout(sys.stderr) if output is not None else nullcontext():
+        run(lambda: inspect_run(args, output))
 
 
 if __name__ == "__main__":

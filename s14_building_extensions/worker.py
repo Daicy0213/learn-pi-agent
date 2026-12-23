@@ -1,19 +1,20 @@
-"""独立子进程入口。只通过标准输入接收一个任务，标准输出仅写一份 JSON 结果。"""
+"""独立子进程入口。只通过标准输入接收一个任务，通过 JSONL 报告消息边界与最终结果。"""
 
 import asyncio
 import json
 import os
 import sys
+from collections.abc import Callable
 from contextlib import nullcontext
 from pathlib import Path
 
-from mini_pi.ai import Text, ToolCall, ToolResult
+from mini_pi.ai import AssistantMessage, Text, ToolCall, ToolResult
 from mini_pi.ai.streaming import open_stream_provider
 from mini_pi.config import Settings
-from mini_pi.core.agent import Agent
 from mini_pi.core.replay import Scripted
-from mini_pi.session.context import ContextProvider, Prompt
+from mini_pi.session.context import Prompt
 from mini_pi.tools import build_tools
+from s08_context_engineering.code import ContextAgent
 
 ROLES = {
     "scout": "只读定位员。根据任务读取文件，返回关键行和依据，不要猜测。",
@@ -21,8 +22,8 @@ ROLES = {
 }
 
 
-async def work(request: dict) -> dict:
-    """执行 request 指定的角色和任务，返回有界结论、轮次和工具名，配置或模型错误向上传递。"""
+async def work(request: dict, report: Callable[[dict], None] | None = None) -> dict:
+    """用 report 发送 request 的进度，返回有限长度的结论与统计，模型错误向上传递。"""
     cwd = Path(request["cwd"]).resolve(strict=True)
     role = ROLES[request["agent"]]
     tools = build_tools(cwd, read_only=True)
@@ -38,12 +39,43 @@ async def work(request: dict) -> dict:
         config = Settings(**request["model"], api_key=os.environ["MINI_PI_WORKER_KEY"])
         connection = open_stream_provider(config)
     async with connection as backend:
-        agent = Agent(ContextProvider(backend, prompt), tools, max_turns=4)
+        agent = ContextAgent(backend, tools, prompt)
+        agent.max_turns = 4
         used = []
 
         def observe(event):
             if event.type == "tool_execution_start":
                 used.append(event.call.name)
+            if not report or event.type != "message_end":
+                return
+            # 只传递用量和配对信息，原始工具正文留在子进程。
+            message = event.message
+            if isinstance(message, AssistantMessage):
+                report(
+                    {
+                        "type": "message_end",
+                        "turn": event.turn,
+                        "message": {
+                            "role": "assistant",
+                            "usage": {
+                                "totalTokens": message.usage.total if message.usage else 0
+                            },
+                            "tools": [call.name for call in message.tool_calls],
+                        },
+                    }
+                )
+            elif isinstance(message, ToolResult):
+                report(
+                    {
+                        "type": "message_end",
+                        "turn": event.turn,
+                        "message": {
+                            "role": "toolResult",
+                            "toolCallId": message.call_id,
+                            "isError": message.is_error,
+                        },
+                    }
+                )
 
         agent.subscribe(observe)
         answer = await agent.prompt(request["task"])
@@ -61,12 +93,16 @@ async def work(request: dict) -> dict:
 
 def main() -> None:
     """从标准输入读取 UTF-8 JSON。失败只输出异常类型并以非零状态退出。"""
+
+    def report(event: dict) -> None:
+        print(json.dumps(event), flush=True)
+
     try:
-        result = asyncio.run(work(json.load(sys.stdin.buffer)))
+        result = asyncio.run(work(json.load(sys.stdin.buffer), report))
     except Exception as exc:
-        print(json.dumps({"error": type(exc).__name__}))
+        report({"type": "error", "error": type(exc).__name__})
         raise SystemExit(1) from None
-    print(json.dumps(result))
+    report({"type": "result", "answer": result["answer"]})
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 """S12 · 扫描技能目录，向 LLM 公布索引，用 read 或显式命令加载正文。"""
 
+import os
 import re
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
@@ -163,16 +164,19 @@ def catalog(skills: Iterable[Skill]) -> str:
 
 
 def expand(skills: dict[str, Skill], text: str) -> str:
-    """将 /skill:name 与参数展开为一条用户消息。未找到或入口被替换时抛出异常。"""
+    """将 /skill:name 与参数展开为一条用户消息。未知名称原样返回，入口被替换时抛出异常。"""
     if not text.startswith("/skill:"):
         return text
     name, _, args = text[7:].partition(" ")
     skill = skills.get(name)
-    if not skill or not _regular(skill.path):
+    if not skill:
+        return text
+    if not _regular(skill.path):
         raise ValueError(f"技能不存在或不可用：{name}")
     current, body = parse_file(skill.path)
     if current.name != name:
         raise ValueError("技能名称已经变化，请重新启动。")
+    args = args.strip()
     block = (
         f'<skill name="{name}" location="{escape(skill.path.as_posix())}">\n'
         f"引用基准目录 {skill.path.parent.as_posix()}\n\n{body}\n</skill>"
@@ -183,8 +187,16 @@ def expand(skills: dict[str, Skill], text: str) -> str:
 def sources(app: App) -> list[Path]:
     """按应用选项选择技能根。只有信任项目时才扫描项目目录和到仓库根的祖先目录。"""
     args, cwd = app.args, app.agent.manager.cwd
+    explicit = []
+    for path in args.skill:
+        # 显式路径相对于会话的工作目录。保留链接检查，不在此处调用 resolve。
+        candidate = Path(os.path.abspath(cwd / path.expanduser()))
+        if not candidate.is_dir() and not (candidate.suffix == ".md" and _regular(candidate)):
+            print("技能诊断", candidate, "· 找不到技能目录或 Markdown 文件")
+            continue
+        explicit.append(candidate)
     if args.no_skills:
-        return []
+        return explicit
     roots = [args.agent_dir.expanduser() / "skills"]
     if args.trust_project:
         roots.append(cwd / ".pi" / "skills")
@@ -192,7 +204,7 @@ def sources(app: App) -> list[Path]:
             roots.append(base / ".agents" / "skills")
             if (base / ".git").exists():
                 break
-    return [*roots, *args.skill, EXAMPLES]
+    return [*roots, *explicit, EXAMPLES]
 
 
 def install(app: App) -> dict[str, Skill]:
@@ -208,9 +220,8 @@ def install(app: App) -> dict[str, Skill]:
         defaults=not app.args.no_prompt_templates,
     )
 
-    def expand_input(text: str) -> str:
-        name = text.split(maxsplit=1)[0] if text.strip() else ""
-        if name in app.commands or name in {
+    app.reserved.update(
+        {
             "/session",
             "/tree",
             "/fork",
@@ -220,7 +231,11 @@ def install(app: App) -> dict[str, Skill]:
             "/summarize",
             "/compact",
             "/tokens",
-        }:
+        }
+    )
+
+    def expand_input(text: str) -> str:
+        if app.is_command(text):
             return text
         return expand_template(templates, expand(skills, text))
 
@@ -268,11 +283,18 @@ def install(app: App) -> dict[str, Skill]:
 
 
 def replay() -> Scripted:
-    """固定两次工具选择，保留真实的技能文件和项目读取。"""
+    """分别读取技能、引用文档和项目源码，只回放模型的选择。"""
     return Scripted(
         [
             ToolCall(
                 "skill", "read", {"path": (EXAMPLES / "boundary-review/SKILL.md").as_posix()}
+            )
+        ],
+        [
+            ToolCall(
+                "ref",
+                "read",
+                {"path": (EXAMPLES / "boundary-review/references/report.md").as_posix()},
             )
         ],
         [ToolCall("code", "read", {"path": "shipping.py"})],
@@ -290,6 +312,9 @@ async def demo(app: App) -> None:
     print("首轮有索引", "<available_skills>" in requests[0][0].text)
     print("首轮有正文", "# 边界审查" in requests[0][0].text)
     print("下一轮有正文", "# 边界审查" in requests[1][-1].text)
+    print("正文已到，参考尚未到", "# 报告格式" not in str(requests[1]))
+    print("第三轮有参考", "# 报告格式" in requests[2][-1].text)
+    print("历史回执", [m["toolCallId"] for m in app.agent.history if m["role"] == "toolResult"])
     print("手动展开", app.expand("/skill:review-note 已核对比较符"))
 
 

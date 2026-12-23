@@ -266,11 +266,13 @@ def test_process_cancellation(tmp_path, monkeypatch):
     async def scenario():
         ready = asyncio.Event()
 
-        async def never(data):
+        async def never():
             ready.set()
             await asyncio.Future()
 
-        proc = Mock(returncode=None, communicate=never, wait=AsyncMock())
+        proc = Mock(returncode=None, wait=AsyncMock())
+        proc.stdin.drain = AsyncMock()
+        proc.stdout.readline = never
         monkeypatch.setattr(asyncio, "create_subprocess_exec", AsyncMock(return_value=proc))
         job = asyncio.create_task(subagent.child(pi, "scout", "ok"))
         await asyncio.wait_for(ready.wait(), timeout=1)

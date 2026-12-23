@@ -24,6 +24,18 @@ S11 的压缩针对已经发生的对话。对还没有用到的知识，还可�
 
 一个重要区别是**宿主读过文件**和 **LLM 收到正文**。本章与 Pi 都会在发现阶段解析 Markdown。即使启动时每份文件都读过，首轮请求里依然可以只有索引。
 
+### 先找到技能进入上下文的位置
+
+从 [`install`](code.py) 开始读。`discover` 保存本地入口和诊断，`catalog` 筛出允许自动选择的技能。装配时，索引是 [S08](../s08_context_engineering/README.md) 的一个具名系统分节。工具的实际读取仍走 S01 的分页器。
+
+```python
+skills, issues = discover(sources(app))
+if index := catalog(skills.values()):
+    app.sections["skills"] = index
+```
+
+接着看 [`App.refresh`](cli.py)。每次活动工具变化，宿主都要重新判断目录是否有用。假如工具集合里只有 `outline`，模型看得见技能名称却打不开文件。课程的 `bash` 不支持任意读文件，因此缺少 `read` 时会从本次系统指令移除 `skills` 分节。重新启用 `read` 后，索引可以恢复。S08 会在下一轮提交对应的系统补丁。
+
 ## 3. 技能如何描述自己
 
 打开[边界审查技能](examples/boundary-review/SKILL.md)。文件开头两条分隔线之间的 YAML 称为 frontmatter。
@@ -44,7 +56,7 @@ description: 审查金额、数量和阈值的边界条件，比较需求与代�
 顺着 [code.py](code.py) 的 `sources → candidates → discover → catalog` 阅读。
 
 1. 默认先找 `--agent-dir` 下的 `skills/`。只有显式 `--trust-project` 才扫描工作目录的 `.pi/skills/` 以及从当前目录到仓库根的各层 `.agents/skills/`。没有仓库标记时一直到文件系统根。
-2. 再处理可重复的 `--skill` 路径，最后加入课程自带示例。`--no-skills` 关闭全部技能。显式路径表示你已信任那份资源。
+2. 再处理可重复的 `--skill` 路径，最后加入课程自带示例。显式路径相对于会话工作目录解析。`--no-skills` 跳过默认目录与课程示例，仍可用 `--skill` 只选一个已审阅的文件或目录。
 3. 扫描根目录可直接放 Markdown。递归进入子目录后只查找 `SKILL.md`。一旦命中就停止向下发现，参考文档不会成为独立技能。三类忽略文件分别为 `.gitignore`、`.ignore`、`.fdignore`。
 4. 文件去重与名字冲突分两步处理。同一文件重复出现无须提示，不同文件同名则报告两个位置，保留先发现的技能。
 
@@ -78,6 +90,16 @@ flowchart TD
 
 自动路径让模型基于任务判断，可能漏选，也可能多花一轮。显式命令将正文直接放在用户消息里，后面的参数继续保留。入口以外的参考文档仍需另行读取。两种路径在历史中的角色不同，恢复会话时也能分辨是谁引入了说明。
 
+### 手动技能与 Prompt 模板如何共存
+
+| 输入 | 首轮用户消息 | 下一次可能需要的读取 |
+|---|---|---|
+| `检查金额边界` | 保留问题 | 模型先读 `SKILL.md`，再按需读引用文件 |
+| `/skill:boundary-review 检查金额边界` | 去掉 frontmatter 的完整入口正文和参数 | 引用文件与项目源码 |
+| `/review shipping.py`，已加载 S08 模板 | 模板替换参数后的正文 | 由展开后的任务决定 |
+
+在 [`expand_input`](code.py) 中，已经注册的命令直接交给本地处理。其他输入先匹配技能，再交给模板展开器。技能展开后以 `<skill` 开头，因此正文里的 `/review` 不会再被当作一条独立的模板命令。插话和追问也经过这个入口。
+
 ## 6. 怎样让 read 读取技能而保持工作区约束
 
 S01 的文件工具只接受顶层文件名。技能通常位于其他目录，若把所有绝对路径都开放给模型，就会扩大已有的读取范围。
@@ -95,15 +117,25 @@ return original.execute(path, offset, limit, cancelled=cancelled)
 
 ## 7. 实验 · 直接检查模型收到了什么
 
-在项目根目录完成 `uv sync --locked` 后运行。前两条无需密钥。
+在项目根目录完成 `uv sync --locked` 后运行。前三条无需密钥。
 
 ```bash
 uv run python s12_skills/code.py --show-context --no-context-files
-uv run python s12_skills/code.py --demo
+uv run python s12_skills/code.py --workspace examples/workspace --no-skills --skill ../../s12_skills/examples/boundary-review --show-context --no-context-files
+uv run python s12_skills/code.py --demo --events
 uv run python s12_skills/code.py --read-only --prompt
 ```
 
-先在预览中搜 `boundary-review`，应能找到描述，找不到正文标题 `# 边界审查`。回放的三项检查应分别为 `True`、`False`、`True`。真实调用还会请求报告格式，检查终端中每一次读取的路径与回执。
+先在预览中搜 `boundary-review`，应能找到描述，找不到正文标题 `# 边界审查`。第二条只加载指定目录。第三条使用预设的模型选择，三次 `read` 都会真实打开文件。沿着 [`replay` 与 `demo`](code.py) 的请求快照逐轮核对。
+
+| 模型请求 | 新增证据 | 能否看到报告格式正文 |
+|---|---|---|
+| 第 1 次 | 技能索引和用户任务 | 否 |
+| 第 2 次 | `skill` 回执，包含引用路径 | 否，只知道去哪里找 |
+| 第 3 次 | `ref` 回执，包含 `# 报告格式` | 是 |
+| 第 4 次 | `code` 回执，包含比较表达式 | 是，前两次回执仍在历史中 |
+
+第四条使用真实模型。观察模型是否按相同次序读取，哪些证据已经出现。真实调用的次序和轮数可以变化。
 
 ```bash
 uv run python s12_skills/code.py --workspace examples/workspace --read-only
@@ -123,13 +155,13 @@ Pi 当前忽略技能中的 `allowed-tools` 字段，详见[技能字段说明](
 
 ## 9. 对照 Pi 源码 · 两次读文件发生在哪里
 
-在 [skills.ts 的递归发现](https://github.com/earendil-works/pi/blob/23b38e60d3506a7fefc2b31db65e680f4d7a8350/packages/coding-agent/src/core/skills.ts#L180-L246) 中，进入目录先寻找入口，处理后立即返回。在[冲突处理](https://github.com/earendil-works/pi/blob/23b38e60d3506a7fefc2b31db65e680f4d7a8350/packages/coding-agent/src/core/skills.ts#L400-L434)中，文件身份与命令名分别维护。到[系统指令格式化](https://github.com/earendil-works/pi/blob/23b38e60d3506a7fefc2b31db65e680f4d7a8350/packages/coding-agent/src/core/skills.ts#L334-L366)时，才应用这条筛选。
+在 [skills.ts 的递归发现](https://github.com/earendil-works/pi/blob/23b38e60d3506a7fefc2b31db65e680f4d7a8350/packages/coding-agent/src/core/skills.ts#L180-L246) 中，进入目录先寻找入口，处理后立即返回。在[冲突处理](https://github.com/earendil-works/pi/blob/23b38e60d3506a7fefc2b31db65e680f4d7a8350/packages/coding-agent/src/core/skills.ts#L427-L462)中，文件身份与命令名分别维护。到[系统指令格式化](https://github.com/earendil-works/pi/blob/23b38e60d3506a7fefc2b31db65e680f4d7a8350/packages/coding-agent/src/core/skills.ts#L359-L392)时，才应用这条筛选。
 
 ```typescript
 const visibleSkills = skills.filter((s) => !s.disableModelInvocation);
 ```
 
-把筛选提早到发现阶段会产生一个可观察的错误，显式命令将找不到手动技能。[AgentSession 的命令展开](https://github.com/earendil-works/pi/blob/23b38e60d3506a7fefc2b31db65e680f4d7a8350/packages/coding-agent/src/core/agent-session.ts#L2239-L2258)再次读取文件，去掉元数据，再把参数追加到正文。
+把筛选提早到发现阶段会产生一个可观察的错误，显式命令将找不到手动技能。[AgentSession 的命令展开](https://github.com/earendil-works/pi/blob/23b38e60d3506a7fefc2b31db65e680f4d7a8350/packages/coding-agent/src/core/agent-session.ts#L2386-L2410)再次读取文件，去掉元数据，再把参数追加到正文。
 
 ```typescript
 const body = stripFrontmatter(content).trim();
@@ -137,6 +169,8 @@ return args ? `${skillBlock}\n\n${args}` : skillBlock;
 ```
 
 上面省略了两行之间构造 `skillBlock` 的部分。改动正文后，显式调用能看到新正文。名称和路由描述仍来自此前的发现结果。Pi 有 `/reload`，教学版需要重启刷新目录。
+
+最后核对 [资源加载器选择技能路径](https://github.com/earendil-works/pi/blob/23b38e60d3506a7fefc2b31db65e680f4d7a8350/packages/coding-agent/src/core/resource-loader.ts#L640-L652)。`noSkills` 分支仍合并显式路径。若在 `sources` 的第一行直接返回空列表，前面的第二条预览命令就会漏掉用户主动指定的技能。这也是 [路径范围测试](../tests/test_extension_progression.py) 同时传两个参数的原因。
 
 教学版为可重复实验使用项目内的 `.work/agent` 作为全局目录，不主动扫描用户主目录。Pi 对部分不规范名称给出警告，本章直接跳过不符合命名规则的入口，拒绝链接路径。文件检查不提供对并发恶意替换的系统级隔离。
 
