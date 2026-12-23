@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="743" viewBox="0 0 1200 743" role="img" aria-labelledby="title desc">
+<title id="title">一种内部消息协议，连接不同的模型接口</title>
+<desc id="desc">Agent Loop 依赖 Provider 接口，传入消息和工具声明，得到助手消息。两个协议适配器分别连接 LLM 服务，离线回放器不需要网络。</desc>
+<style>text{font-family:"Noto Sans SC","Microsoft YaHei","PingFang SC",sans-serif}</style>
+<defs>
+<marker id="ar415c69" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#415c69"/></marker>
+<marker id="ar006345" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#006345"/></marker>
+<marker id="ar2456a4" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#2456a4"/></marker>
+<marker id="ar934506" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#934506"/></marker>
+<marker id="ar6135a4" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#6135a4"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="743" rx="22" fill="#f7fafa" stroke="none" stroke-width="1.5"/>
+<rect x="32" y="27" width="69" height="32" rx="7" fill="#132c38" stroke="none" stroke-width="1.5"/>
+<text x="66" y="50" text-anchor="middle" font-size="19" fill="#ffffff" font-weight="700">S03</text>
+<text x="117" y="50" text-anchor="start" font-size="18" fill="#415c69" font-weight="700">LLM ABSTRACTION   /   协议边界</text>
+<text x="32" y="102" text-anchor="start" font-size="32" fill="#132c38" font-weight="700">一种内部消息协议，连接不同的模型接口</text>
+<rect x="344" y="131" width="512" height="82" rx="14" fill="#e1f5eb" stroke="#78bca3" stroke-width="1.5"/>
+<text x="600" y="166" text-anchor="middle" font-size="23" fill="#006345" font-weight="700">Agent Loop</text>
+<text x="600" y="196" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">作出调度决定，保留工具执行权</text>
+<rect x="32" y="131" width="236" height="82" rx="14" fill="#f0ebff" stroke="#baa4df" stroke-width="1.5"/>
+<text x="150" y="166" text-anchor="middle" font-size="23" fill="#6135a4" font-weight="700">消息历史</text>
+<text x="150" y="196" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">Message[]</text>
+<rect x="932" y="131" width="236" height="82" rx="14" fill="#fff0db" stroke="#e7b16e" stroke-width="1.5"/>
+<text x="1050" y="166" text-anchor="middle" font-size="23" fill="#934506" font-weight="700">注册表</text>
+<text x="1050" y="196" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">ToolSpec[]</text>
+<path d="M272 172H340" fill="none" stroke="#6135a4" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar6135a4)" marker-start="url(#ar6135a4)"/>
+<path d="M928 172H860" fill="none" stroke="#934506" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar934506)"/>
+<rect x="205" y="297" width="790" height="90" rx="13" fill="#e4efff" stroke="#2456a4" stroke-width="3"/>
+<text x="600" y="333" text-anchor="middle" font-size="26" fill="#2456a4" font-weight="700">Provider.complete(messages, tools)</text>
+<text x="600" y="365" text-anchor="middle" font-size="20" fill="#132c38" font-weight="500">统一接口   ·   调用方只处理内部消息</text>
+<path d="M435 216V293" fill="none" stroke="#2456a4" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar2456a4)"/>
+<text x="207" y="261" text-anchor="start" font-size="20" fill="#2456a4" font-weight="600">消息历史 + 工具声明</text>
+<path d="M765 293V217" fill="none" stroke="#006345" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar006345)"/>
+<text x="783" y="261" text-anchor="start" font-size="20" fill="#006345" font-weight="600">AssistantMessage</text>
+<path d="M202 456V427H345V391" fill="none" stroke="#2456a4" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar2456a4)" stroke-dasharray="7 6"/>
+<path d="M600 456V427H600V391" fill="none" stroke="#2456a4" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar2456a4)" stroke-dasharray="7 6"/>
+<path d="M998 456V427H855V391" fill="none" stroke="#2456a4" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar2456a4)" stroke-dasharray="7 6"/>
+<text x="673" y="431" text-anchor="middle" font-size="17" fill="#2456a4" font-weight="600">实现接口</text>
+<rect x="32" y="460" width="340" height="94" rx="14" fill="#e4efff" stroke="#94b3e8" stroke-width="1.5"/>
+<text x="202" y="501" text-anchor="middle" font-size="23" fill="#2456a4" font-weight="700">Chat Completions</text>
+<text x="202" y="531" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">函数调用 · 独立的结果消息</text>
+<rect x="430" y="460" width="340" height="94" rx="14" fill="#e4efff" stroke="#94b3e8" stroke-width="1.5"/>
+<text x="600" y="501" text-anchor="middle" font-size="23" fill="#2456a4" font-weight="700">Messages</text>
+<text x="600" y="531" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">内容块 · 成组的工具结果</text>
+<rect x="828" y="460" width="340" height="94" rx="14" fill="#f0f4f5" stroke="#c5d4da" stroke-width="1.5"/>
+<text x="998" y="501" text-anchor="middle" font-size="23" fill="#415c69" font-weight="700">Replay</text>
+<text x="998" y="531" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">本地回放 · 无网络请求</text>
+<path d="M202 558V606" fill="none" stroke="#415c69" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar415c69)" marker-start="url(#ar415c69)"/>
+<path d="M600 558V606" fill="none" stroke="#415c69" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar415c69)" marker-start="url(#ar415c69)"/>
+<path d="M998 558V606" fill="none" stroke="#415c69" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar415c69)" marker-start="url(#ar415c69)"/>
+<rect x="32" y="610" width="340" height="61" rx="14" fill="#f0f4f5" stroke="#c5d4da" stroke-width="1.5"/>
+<text x="202" y="648.5" text-anchor="middle" font-size="23" fill="#415c69" font-weight="700">LLM 服务</text>
+
+<rect x="430" y="610" width="340" height="61" rx="14" fill="#f0f4f5" stroke="#c5d4da" stroke-width="1.5"/>
+<text x="600" y="648.5" text-anchor="middle" font-size="23" fill="#415c69" font-weight="700">LLM 服务</text>
+
+<rect x="828" y="610" width="340" height="61" rx="14" fill="#f0f4f5" stroke="#c5d4da" stroke-width="1.5"/>
+<text x="998" y="648.5" text-anchor="middle" font-size="23" fill="#415c69" font-weight="700">固定决策与真实工具结果</text>
+
+<text x="36" y="717" text-anchor="start" font-size="21" fill="#2456a4" font-weight="700">替换范围</text>
+<text x="158" y="717" text-anchor="start" font-size="21" fill="#415c69" font-weight="500">服务地址和凭据属于配置。协议字段的变化由适配器处理。</text>
+</svg>

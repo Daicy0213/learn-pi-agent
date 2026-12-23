@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="682" viewBox="0 0 1200 682" role="img" aria-labelledby="title desc">
+<title id="title">两种队列，共享一份消息历史</title>
+<desc id="desc">插话与追问分开排队，轮次边界优先处理插话，处理完工具且没有插话才检查追问。取消直接控制活动任务。</desc>
+<style>text{font-family:"Noto Sans SC","Microsoft YaHei","PingFang SC",sans-serif}</style>
+<defs>
+<marker id="ar415c69" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#415c69"/></marker>
+<marker id="ar006345" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#006345"/></marker>
+<marker id="ar2456a4" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#2456a4"/></marker>
+<marker id="ar934506" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#934506"/></marker>
+<marker id="ar6135a4" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#6135a4"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="682" rx="22" fill="#f7fafa" stroke="none" stroke-width="1.5"/>
+<rect x="32" y="27" width="69" height="32" rx="7" fill="#132c38" stroke="none" stroke-width="1.5"/>
+<text x="66" y="50" text-anchor="middle" font-size="19" fill="#ffffff" font-weight="700">S06</text>
+<text x="117" y="50" text-anchor="start" font-size="18" fill="#415c69" font-weight="700">STEERING  /  FOLLOW-UP</text>
+<text x="32" y="102" text-anchor="start" font-size="32" fill="#132c38" font-weight="700">两种队列，共享一份消息历史</text>
+<rect x="287" y="144" width="585" height="398" rx="20" fill="#ffffff" stroke="#c5d4da" stroke-width="1.5"/>
+<text x="315" y="187" text-anchor="start" font-size="25" fill="#006345" font-weight="700">用户输入队列</text>
+<text x="500" y="186" text-anchor="start" font-size="19" fill="#415c69" font-weight="500">各自先进先出，可逐条或整批投递</text>
+<rect x="32" y="265" width="200" height="126" rx="14" fill="#f0f4f5" stroke="#c5d4da" stroke-width="1.5"/>
+<text x="132" y="322" text-anchor="middle" font-size="23" fill="#415c69" font-weight="700">运行中输入</text>
+<text x="132" y="352" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">用户或应用</text>
+<rect x="315" y="219" width="226" height="114" rx="14" fill="#e1f5eb" stroke="#006345" stroke-width="3"/>
+<text x="428" y="270" text-anchor="middle" font-size="26" fill="#006345" font-weight="700">插话</text>
+<text x="428" y="300" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">调整当前任务</text>
+<rect x="315" y="388" width="226" height="114" rx="14" fill="#f0ebff" stroke="#6135a4" stroke-width="3"/>
+<text x="428" y="439" text-anchor="middle" font-size="26" fill="#6135a4" font-weight="700">追问</text>
+<text x="428" y="469" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">追加后续任务</text>
+<path d="M232 328H257V276H309" fill="none" stroke="#006345" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar006345)"/>
+<path d="M257 328V445H309" fill="none" stroke="#6135a4" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar6135a4)"/>
+<rect x="593" y="219" width="251" height="114" rx="14" fill="#e1f5eb" stroke="#78bca3" stroke-width="1.5"/>
+<text x="718.5" y="270" text-anchor="middle" font-size="23" fill="#006345" font-weight="700">轮次边界</text>
+<text x="718.5" y="300" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">本轮调用已全部结算</text>
+<rect x="593" y="388" width="251" height="114" rx="14" fill="#f0ebff" stroke="#baa4df" stroke-width="1.5"/>
+<text x="718.5" y="439" text-anchor="middle" font-size="23" fill="#6135a4" font-weight="700">自然停止点</text>
+<text x="718.5" y="469" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">无待处理反馈或插话</text>
+<path d="M541 276H587" fill="none" stroke="#006345" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar006345)"/>
+<path d="M541 445H587" fill="none" stroke="#6135a4" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar6135a4)"/>
+<rect x="927" y="269" width="241" height="122" rx="14" fill="#e4efff" stroke="#2456a4" stroke-width="3"/>
+<text x="1047.5" y="324" text-anchor="middle" font-size="26" fill="#2456a4" font-weight="700">消息历史</text>
+<text x="1047.5" y="354" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">供下一次 LLM 请求</text>
+<path d="M844 276H897V305H921" fill="none" stroke="#006345" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar006345)"/>
+<path d="M844 445H897V359H921" fill="none" stroke="#6135a4" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar6135a4)"/>
+<rect x="32" y="553" width="200" height="84" rx="14" fill="#fff0db" stroke="#e7b16e" stroke-width="1.5"/>
+<text x="132" y="603" text-anchor="middle" font-size="23" fill="#934506" font-weight="700">取消请求</text>
+
+<rect x="927" y="553" width="241" height="84" rx="14" fill="#fff0db" stroke="#e7b16e" stroke-width="1.5"/>
+<text x="1047.5" y="603" text-anchor="middle" font-size="23" fill="#934506" font-weight="700">活动任务</text>
+
+<path d="M232 595H921" fill="none" stroke="#934506" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar934506)"/>
+<rect x="395" y="567" width="371" height="48" rx="6" fill="#f7fafa" stroke="none" stroke-width="1.5"/>
+<text x="579" y="600" text-anchor="middle" font-size="20" fill="#934506" font-weight="600">直接请求停止，绕过消息队列</text>
+</svg>

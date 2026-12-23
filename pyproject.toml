@@ -1,0 +1,51 @@
+[project]
+name = "learn-pi-agent"
+version = "0.1.0"
+description = "用 Python 逐步复现 Pi Agent 的核心机制"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic>=0.70,<1",
+    "openai>=2.0,<3",
+    "pyyaml>=6.0.2,<7",
+    "pathspec>=0.12.1,<2",
+]
+
+[build-system]
+requires = ["setuptools>=77,<83"]
+build-backend = "setuptools.build_meta"
+
+# 章节与共享库同时可导入，运行脚本时不依赖启动目录或手写 sys.path。
+[tool.setuptools]
+package-dir = { mini_pi = "src/mini_pi" }
+packages = [
+    "s01_agent_loop", "s02_tool_use", "s03_llm_abstraction",
+    "s04_streaming_events", "s05_stateful_agent", "s06_steering_followup", "s07_tool_execution",
+    "s08_context_engineering", "s09_session_persistence", "s10_session_tree", "s11_context_compaction",
+    "s12_skills", "s13_extension_system", "s14_building_extensions",
+    "s15_mini_pi", "s16_architecture",
+    "mini_pi", "mini_pi.ai", "mini_pi.ai.providers", "mini_pi.core", "mini_pi.session",
+]
+
+[project.scripts]
+mini-pi = "s15_mini_pi.code:main"
+
+[tool.setuptools.package-data]
+s08_context_engineering = ["examples/*.md"]
+s12_skills = ["examples/*/*.md", "examples/*/references/*.md"]
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "ruff>=0.11,<1"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-m 'not live'"
+markers = ["live: 使用 DeepSeek API，按实际用量计费"]
+
+[tool.ruff]
+line-length = 96
+extend-exclude = [".work"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

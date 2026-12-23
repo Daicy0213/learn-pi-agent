@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="660" viewBox="0 0 1200 660" role="img" aria-labelledby="title desc">
+<title id="title">一条响应流，两种可见性</title>
+<desc id="desc">LLM 适配器合并协议片段。Agent Loop 经事件接口把增量交给终端，只把通过检查的完整调用交给工具。</desc>
+<style>text{font-family:"Noto Sans SC","Microsoft YaHei","PingFang SC",sans-serif}</style>
+<defs>
+<marker id="ar415c69" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#415c69"/></marker>
+<marker id="ar006345" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#006345"/></marker>
+<marker id="ar2456a4" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#2456a4"/></marker>
+<marker id="ar934506" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#934506"/></marker>
+<marker id="ar6135a4" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#6135a4"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="660" rx="22" fill="#f7fafa" stroke="none" stroke-width="1.5"/>
+<rect x="32" y="27" width="69" height="32" rx="7" fill="#132c38" stroke="none" stroke-width="1.5"/>
+<text x="66" y="50" text-anchor="middle" font-size="19" fill="#ffffff" font-weight="700">S04</text>
+<text x="117" y="50" text-anchor="start" font-size="18" fill="#415c69" font-weight="700">STREAMING  /  EVENTS</text>
+<text x="32" y="102" text-anchor="start" font-size="32" fill="#132c38" font-weight="700">一条响应流，两种可见性</text>
+<rect x="315" y="139" width="525" height="446" rx="20" fill="#ffffff" stroke="#c5d4da" stroke-width="1.5"/>
+<text x="342" y="179" text-anchor="start" font-size="25" fill="#006345" font-weight="700">Agent Loop</text>
+<rect x="32" y="245" width="238" height="116" rx="14" fill="#e4efff" stroke="#2456a4" stroke-width="3"/>
+<text x="151" y="297" text-anchor="middle" font-size="26" fill="#2456a4" font-weight="700">流式适配器</text>
+<text x="151" y="327" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">合并 LLM 协议片段</text>
+<rect x="32" y="465" width="238" height="90" rx="14" fill="#e4efff" stroke="#94b3e8" stroke-width="1.5"/>
+<text x="151" y="504" text-anchor="middle" font-size="23" fill="#2456a4" font-weight="700">LLM</text>
+<text x="151" y="534" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">文本与工具参数</text>
+<path d="M151 465V367" fill="none" stroke="#2456a4" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar2456a4)"/>
+<text x="151" y="418" text-anchor="middle" font-size="18" fill="#2456a4" font-weight="500">协议片段</text>
+<rect x="347" y="206" width="460" height="94" rx="14" fill="#e1f5eb" stroke="#006345" stroke-width="3"/>
+<text x="577" y="247" text-anchor="middle" font-size="26" fill="#006345" font-weight="700">响应流</text>
+<text x="577" y="277" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">文本与参数增量 · 最终消息</text>
+<path d="M270 253H341" fill="none" stroke="#2456a4" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar2456a4)"/>
+<rect x="347" y="388" width="199" height="96" rx="14" fill="#e1f5eb" stroke="#78bca3" stroke-width="1.5"/>
+<text x="446.5" y="430" text-anchor="middle" font-size="23" fill="#006345" font-weight="700">事件接口</text>
+<text x="446.5" y="460" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">进度与生命周期</text>
+<rect x="587" y="388" width="220" height="96" rx="14" fill="#f0ebff" stroke="#baa4df" stroke-width="1.5"/>
+<text x="697" y="430" text-anchor="middle" font-size="23" fill="#6135a4" font-weight="700">提交条件</text>
+<text x="697" y="460" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">结束标志与结构有效</text>
+<path d="M375 300V382" fill="none" stroke="#006345" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar006345)"/>
+<text x="463" y="348" text-anchor="middle" font-size="19" fill="#006345" font-weight="600">即时分发</text>
+<path d="M620 300V382" fill="none" stroke="#6135a4" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar6135a4)"/>
+<text x="708" y="348" text-anchor="middle" font-size="19" fill="#6135a4" font-weight="600">完整回复</text>
+<path d="M587 435H552" fill="none" stroke="#006345" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar006345)"/>
+<text x="574" y="536" text-anchor="middle" font-size="20" fill="#415c69" font-weight="500">完整消息也会触发结束事件</text>
+<rect x="897" y="141" width="271" height="98" rx="14" fill="#f0f4f5" stroke="#c5d4da" stroke-width="1.5"/>
+<text x="1032.5" y="184" text-anchor="middle" font-size="23" fill="#415c69" font-weight="700">事件订阅者</text>
+<text x="1032.5" y="214" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">终端 · 日志 · 监控</text>
+<path d="M347 435H327V121H1032V135" fill="none" stroke="#006345" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar006345)" stroke-dasharray="7 6"/>
+<rect x="897" y="317" width="271" height="96" rx="14" fill="#f0ebff" stroke="#baa4df" stroke-width="1.5"/>
+<text x="1032.5" y="359" text-anchor="middle" font-size="23" fill="#6135a4" font-weight="700">消息历史</text>
+<text x="1032.5" y="389" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">下次请求的上下文</text>
+<rect x="897" y="482" width="271" height="96" rx="14" fill="#fff0db" stroke="#e7b16e" stroke-width="1.5"/>
+<text x="1032.5" y="524" text-anchor="middle" font-size="23" fill="#934506" font-weight="700">按序执行工具</text>
+<text x="1032.5" y="554" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">只接收完整调用</text>
+<path d="M807 436H866V365H891" fill="none" stroke="#6135a4" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar6135a4)"/>
+<path d="M866 436V530H891" fill="none" stroke="#934506" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar934506)"/>
+<text x="600" y="631" text-anchor="middle" font-size="21" fill="#132c38" font-weight="600">断流时，已显示的文字可以留在屏幕上，未完成的调用不会执行。</text>
+</svg>

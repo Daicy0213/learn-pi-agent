@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 684" width="1200" height="684" role="img" aria-labelledby="title desc">
+<title id="title">一次运行，三种视图</title>
+<desc id="desc">界面消费增量，已提交消息形成历史，LLM 请求来自历史副本。工具声明进入请求，执行函数留在本地。</desc>
+<style>
+text{font-family:"Noto Sans SC","Microsoft YaHei","PingFang SC",sans-serif;fill:#173644}
+.title{font-size:34px;font-weight:700}.cap{font-size:17px;font-weight:700;letter-spacing:2px}
+.h{font-size:24px;font-weight:700}.key{font-size:21px;font-weight:600}.sub{font-size:18px;fill:#3e5863}
+.blue{fill:#2456a4}.green{fill:#006345}.violet{fill:#6135a4}.white{fill:#fff}
+</style>
+<defs><marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#516d79"/></marker></defs>
+<rect width="1200" height="684" rx="22" fill="#f7fafa"/>
+<rect x="32" y="27" width="69" height="32" rx="7" fill="#132c38"/>
+<text x="47" y="50" class="cap white">S08</text>
+<text x="118" y="50" class="cap">CONTEXT ENGINEERING</text>
+<text x="32" y="108" class="title">一次运行，三种视图</text>
+<text x="1166" y="105" text-anchor="end" class="sub">运行期间的变化 · 跨轮保留的事实 · 单次请求可见的内容</text>
+<rect x="32" y="146" width="320" height="369" rx="17" fill="#e8f2ff" stroke="#bdd4ef"/>
+<rect x="402" y="146" width="396" height="369" rx="17" fill="#e0f5ee" stroke="#a8d9c9"/>
+<rect x="848" y="146" width="320" height="369" rx="17" fill="#f0ebfc" stroke="#d4c4ee"/>
+<path d="M352 414H400" stroke="#516d79" stroke-width="3" marker-end="url(#arr)"/>
+<path d="M798 278H846" stroke="#516d79" stroke-width="3" marker-end="url(#arr)"/>
+<g transform="translate(54 188)">
+<text class="h blue">事件流</text><text x="276" text-anchor="end" class="sub">subscribe</text>
+<rect y="28" width="276" height="118" rx="10" fill="white"/>
+<text x="15" y="61" class="key">message_update</text>
+<text x="15" y="95" class="sub">流式草稿与工具参数</text>
+<text x="15" y="123" class="sub">界面立即刷新</text>
+<rect y="165" width="276" height="131" rx="10" fill="white"/>
+<text x="15" y="202" class="key">message_end</text>
+<text x="15" y="237" class="sub">消息完整，按序提交</text>
+<text x="15" y="266" class="sub">工具回执关联调用 ID</text>
+</g>
+<g transform="translate(425 188)">
+<text class="h green">应用历史</text><text x="350" text-anchor="end" class="sub">AgentMessage[]</text>
+<rect y="28" width="350" height="268" rx="10" fill="white"/>
+<g class="sub"><text x="16" y="65">系统快照</text><text x="332" y="65" text-anchor="end">正文 · 分节 · 工具</text>
+<text x="16" y="106">用户任务</text><text x="332" y="106" text-anchor="end">模板已展开</text>
+<text x="16" y="147">助手调用</text><text x="332" y="147" text-anchor="end">read · r</text>
+<text x="16" y="188">工具回执</text><text x="332" y="188" text-anchor="end">原始证据 · r</text>
+<text x="16" y="229">系统补丁</text><text x="332" y="229" text-anchor="end">只记录变化</text></g>
+<path d="M16 81H334 M16 122H334 M16 163H334 M16 204H334 M16 245H334" stroke="#d9ebe5"/>
+<text x="175" y="278" text-anchor="middle" class="key green">保留原件，取独立副本</text>
+</g>
+<g transform="translate(870 188)">
+<text class="h violet">模型请求</text><text x="276" text-anchor="end" class="sub">Message[]</text>
+<rect y="28" width="276" height="268" rx="10" fill="white"/>
+<text x="15" y="64" class="key">transformContext</text>
+<text x="15" y="94" class="sub">按应用角色筛选副本</text>
+<text x="15" y="149" class="key">convertToLlm</text>
+<text x="15" y="179" class="sub">转换角色，保留系统补丁</text>
+<text x="15" y="234" class="key">Provider</text>
+<text x="15" y="264" class="sub">按协议能力编码给 LLM</text>
+<path d="M16 113H260 M16 198H260" stroke="#e4daf6"/>
+</g>
+<rect x="32" y="547" width="1136" height="104" rx="15" fill="#173644"/>
+<text x="58" y="590" class="h white">本地工具注册表</text>
+<text x="58" y="623" class="sub white">同一工具的两种用途</text>
+<path d="M330 567V631 M808 567V631" stroke="#56707b"/>
+<text x="363" y="588" class="key white">执行函数与权限检查</text><text x="363" y="622" class="sub white">留在本地，由工具执行器处理</text>
+<text x="842" y="588" class="key white">描述与参数声明</text><text x="842" y="622" class="sub white">随系统状态进入请求</text>
+</svg>

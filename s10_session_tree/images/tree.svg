@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="730" viewBox="0 0 1200 730" role="img" aria-labelledby="title desc">
+<title id="title">一个日志文件，多条可选路径</title>
+<desc id="desc">一份日志中两条路径共享祖先，当前叶决定交给 LLM 的上下文。Fork 和 Clone 沿不同边界创建独立会话。</desc>
+<style>text{font-family:"Noto Sans SC","Microsoft YaHei","PingFang SC",sans-serif}</style>
+<defs>
+<marker id="ar415c69" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#415c69"/></marker>
+<marker id="ar006345" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#006345"/></marker>
+<marker id="ar2456a4" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#2456a4"/></marker>
+<marker id="ar934506" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#934506"/></marker>
+<marker id="ar6135a4" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#6135a4"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="730" rx="22" fill="#f7fafa" stroke="none" stroke-width="1.5"/>
+<rect x="32" y="27" width="69" height="32" rx="7" fill="#132c38" stroke="none" stroke-width="1.5"/>
+<text x="66" y="50" text-anchor="middle" font-size="19" fill="#ffffff" font-weight="700">S10</text>
+<text x="117" y="50" text-anchor="start" font-size="18" fill="#415c69" font-weight="700">SESSION TREE</text>
+<text x="32" y="102" text-anchor="start" font-size="32" fill="#132c38" font-weight="700">一个日志文件，多条可选路径</text>
+<rect x="32" y="135" width="735" height="449" rx="18" fill="#ffffff" stroke="#c5d4da" stroke-width="1.5"/>
+<text x="57" y="178" text-anchor="start" font-size="23" fill="#132c38" font-weight="700">会话文件 · 以 parentId 连接条目</text>
+<rect x="256" y="200" width="288" height="80" rx="14" fill="#e1f5eb" stroke="#78bca3" stroke-width="1.5"/>
+<text x="400" y="234" text-anchor="middle" font-size="23" fill="#006345" font-weight="700">共同历史</text>
+<text x="400" y="264" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">根到分歧点</text>
+<rect x="66" y="333" width="290" height="83" rx="14" fill="#f0f4f5" stroke="#c5d4da" stroke-width="1.5"/>
+<text x="211" y="368.5" text-anchor="middle" font-size="23" fill="#415c69" font-weight="700">用户输入 A</text>
+<text x="211" y="398.5" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">保存在原文件中</text>
+<rect x="443" y="333" width="290" height="83" rx="14" fill="#e1f5eb" stroke="#78bca3" stroke-width="1.5"/>
+<text x="588" y="368.5" text-anchor="middle" font-size="23" fill="#006345" font-weight="700">用户输入 B</text>
+<text x="588" y="398.5" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">属于活动路径</text>
+<rect x="66" y="463" width="290" height="85" rx="14" fill="#f0f4f5" stroke="#c5d4da" stroke-width="1.5"/>
+<text x="211" y="499.5" text-anchor="middle" font-size="23" fill="#415c69" font-weight="700">回答 A</text>
+<text x="211" y="529.5" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">仍可重新选择</text>
+<rect x="443" y="463" width="290" height="85" rx="14" fill="#e1f5eb" stroke="#006345" stroke-width="3"/>
+<text x="588" y="499.5" text-anchor="middle" font-size="26" fill="#006345" font-weight="700">回答 B</text>
+<text x="588" y="529.5" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">当前叶节点</text>
+<path d="M400 280V305H211V329" fill="none" stroke="#415c69" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar415c69)"/>
+<path d="M400 280V305H588V329" fill="none" stroke="#006345" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar006345)"/>
+<path d="M211 416V459" fill="none" stroke="#415c69" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar415c69)"/>
+<path d="M588 416V459" fill="none" stroke="#006345" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar006345)"/>
+<rect x="810" y="149" width="358" height="122" rx="14" fill="#f0ebff" stroke="#baa4df" stroke-width="1.5"/>
+<text x="989" y="204" text-anchor="middle" font-size="23" fill="#6135a4" font-weight="700">Fork · 选中输入 B</text>
+<text x="989" y="234" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">默认复制到 B 的父节点</text>
+<rect x="810" y="305" width="358" height="122" rx="14" fill="#e4efff" stroke="#94b3e8" stroke-width="1.5"/>
+<text x="989" y="360" text-anchor="middle" font-size="23" fill="#2456a4" font-weight="700">LLM 当前上下文</text>
+<text x="989" y="390" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">共同历史 + 输入 B + 回答 B</text>
+<rect x="810" y="462" width="358" height="122" rx="14" fill="#f0ebff" stroke="#baa4df" stroke-width="1.5"/>
+<text x="989" y="517" text-anchor="middle" font-size="23" fill="#6135a4" font-weight="700">Clone · 复制当前路径</text>
+<text x="989" y="547" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">包含回答 B，排除 A 分支</text>
+<path d="M544 230H806" fill="none" stroke="#6135a4" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar6135a4)" stroke-dasharray="7 6"/>
+<path d="M733 504H786V366H806" fill="none" stroke="#2456a4" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar2456a4)"/>
+<path d="M733 535H806" fill="none" stroke="#6135a4" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar6135a4)" stroke-dasharray="7 6"/>
+<rect x="32" y="610" width="1136" height="86" rx="15" fill="#fff0db" stroke="#e7b16e" stroke-width="1.5"/>
+<text x="57" y="663" text-anchor="start" font-size="24" fill="#934506" font-weight="700">共享工作区</text>
+<text x="248" y="663" text-anchor="start" font-size="21" fill="#132c38" font-weight="500">三份会话可以指向相同目录。切换活动路径不会撤销已执行的文件操作。</text>
+</svg>

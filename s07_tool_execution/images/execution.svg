@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="688" viewBox="0 0 1200 688" role="img" aria-labelledby="title desc">
+<title id="title">一批工具调用，三种顺序</title>
+<desc id="desc">预检遵循请求顺序，工具执行根据安全性并发或串行。进度按实际完成时间报告，工具结果按调用顺序进入历史。</desc>
+<style>text{font-family:"Noto Sans SC","Microsoft YaHei","PingFang SC",sans-serif}</style>
+<defs>
+<marker id="ar415c69" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#415c69"/></marker>
+<marker id="ar006345" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#006345"/></marker>
+<marker id="ar2456a4" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#2456a4"/></marker>
+<marker id="ar934506" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#934506"/></marker>
+<marker id="ar6135a4" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#6135a4"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="688" rx="22" fill="#f7fafa" stroke="none" stroke-width="1.5"/>
+<rect x="32" y="27" width="69" height="32" rx="7" fill="#132c38" stroke="none" stroke-width="1.5"/>
+<text x="66" y="50" text-anchor="middle" font-size="19" fill="#ffffff" font-weight="700">S07</text>
+<text x="117" y="50" text-anchor="start" font-size="18" fill="#415c69" font-weight="700">TOOL EXECUTION</text>
+<text x="32" y="102" text-anchor="start" font-size="32" fill="#132c38" font-weight="700">一批工具调用，三种顺序</text>
+<rect x="28" y="143" width="1144" height="396" rx="20" fill="#ffffff" stroke="#c5d4da" stroke-width="1.5"/>
+<text x="55" y="188" text-anchor="start" font-size="25" fill="#934506" font-weight="700">工具执行器</text>
+<text x="216" y="187" text-anchor="start" font-size="20" fill="#415c69" font-weight="500">由工具能力和宿主策略共同决定调度方式</text>
+<rect x="54" y="246" width="244" height="110" rx="14" fill="#e4efff" stroke="#94b3e8" stroke-width="1.5"/>
+<text x="176" y="295" text-anchor="middle" font-size="23" fill="#2456a4" font-weight="700">LLM 调用批次</text>
+<text x="176" y="325" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">保留 ID 和原始次序</text>
+<rect x="370" y="246" width="226" height="110" rx="14" fill="#fff0db" stroke="#934506" stroke-width="3"/>
+<text x="483" y="295" text-anchor="middle" font-size="26" fill="#934506" font-weight="700">按序预检</text>
+<text x="483" y="325" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">校验参数 · 执行前钩子</text>
+<path d="M298 301H364" fill="none" stroke="#2456a4" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar2456a4)"/>
+<rect x="669" y="209" width="203" height="96" rx="14" fill="#e1f5eb" stroke="#78bca3" stroke-width="1.5"/>
+<text x="770.5" y="251" text-anchor="middle" font-size="23" fill="#006345" font-weight="700">独立只读工具</text>
+<text x="770.5" y="281" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">允许并发</text>
+<rect x="669" y="368" width="203" height="96" rx="14" fill="#fff0db" stroke="#e7b16e" stroke-width="1.5"/>
+<text x="770.5" y="410" text-anchor="middle" font-size="23" fill="#934506" font-weight="700">含写入或未知</text>
+<text x="770.5" y="440" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">整批串行</text>
+<path d="M596 301H631V257H663" fill="none" stroke="#006345" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar006345)"/>
+<path d="M631 301V416H663" fill="none" stroke="#934506" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar934506)"/>
+<rect x="933" y="279" width="218" height="112" rx="14" fill="#f0ebff" stroke="#baa4df" stroke-width="1.5"/>
+<text x="1042" y="329" text-anchor="middle" font-size="23" fill="#6135a4" font-weight="700">结果处理</text>
+<text x="1042" y="359" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">按 ID 归集回执</text>
+<path d="M872 257H899V307H927" fill="none" stroke="#006345" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar006345)"/>
+<path d="M872 416H899V363H927" fill="none" stroke="#934506" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar934506)"/>
+<path d="M483 356V499H1042V397" fill="none" stroke="#415c69" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar415c69)" stroke-dasharray="7 6"/>
+<rect x="563" y="476" width="383" height="45" rx="2" fill="#ffffff" stroke="none" stroke-width="1.5"/>
+<text x="756" y="507" text-anchor="middle" font-size="19" fill="#415c69" font-weight="500">预检拒绝直接进入结果处理</text>
+<rect x="55" y="566" width="493" height="94" rx="14" fill="#e1f5eb" stroke="#78bca3" stroke-width="1.5"/>
+<text x="301.5" y="607" text-anchor="middle" font-size="23" fill="#006345" font-weight="700">事件订阅者</text>
+<text x="301.5" y="637" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">按实际进度接收更新和完成通知</text>
+<rect x="651" y="566" width="494" height="94" rx="14" fill="#f0ebff" stroke="#baa4df" stroke-width="1.5"/>
+<text x="898" y="607" text-anchor="middle" font-size="23" fill="#6135a4" font-weight="700">消息历史</text>
+<text x="898" y="637" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">按 LLM 发起调用的顺序写入全部结果</text>
+<path d="M978 391V480H916V523H333V560" fill="none" stroke="#006345" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar006345)" stroke-dasharray="7 6"/>
+<path d="M1104 391V560" fill="none" stroke="#6135a4" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar6135a4)"/>
+</svg>

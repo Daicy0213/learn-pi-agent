@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="656" viewBox="0 0 1200 656" role="img" aria-labelledby="title desc">
+<title id="title">谁拥有会话，谁负责一次运行？</title>
+<desc id="desc">Agent 长期持有消息历史和订阅者。每次调用单独创建运行任务，事件更新临时状态，空闲后才允许下一次调用。</desc>
+<style>text{font-family:"Noto Sans SC","Microsoft YaHei","PingFang SC",sans-serif}</style>
+<defs>
+<marker id="ar415c69" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#415c69"/></marker>
+<marker id="ar006345" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#006345"/></marker>
+<marker id="ar2456a4" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#2456a4"/></marker>
+<marker id="ar934506" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#934506"/></marker>
+<marker id="ar6135a4" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#6135a4"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="656" rx="22" fill="#f7fafa" stroke="none" stroke-width="1.5"/>
+<rect x="32" y="27" width="69" height="32" rx="7" fill="#132c38" stroke="none" stroke-width="1.5"/>
+<text x="66" y="50" text-anchor="middle" font-size="19" fill="#ffffff" font-weight="700">S05</text>
+<text x="117" y="50" text-anchor="start" font-size="18" fill="#415c69" font-weight="700">STATEFUL AGENT</text>
+<text x="32" y="102" text-anchor="start" font-size="32" fill="#132c38" font-weight="700">谁拥有会话，谁负责一次运行？</text>
+<rect x="305" y="139" width="600" height="442" rx="22" fill="#ffffff" stroke="#78bca3" stroke-width="2"/>
+<text x="335" y="180" text-anchor="start" font-size="28" fill="#006345" font-weight="700">Agent</text>
+<text x="435" y="180" text-anchor="start" font-size="20" fill="#415c69" font-weight="500">每个会话只允许一个活动任务</text>
+<rect x="337" y="209" width="535" height="96" rx="14" fill="#f0ebff" stroke="#6135a4" stroke-width="3"/>
+<text x="604.5" y="251" text-anchor="middle" font-size="26" fill="#6135a4" font-weight="700">会话状态</text>
+<text x="604.5" y="281" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">消息历史  ·  工具注册表  ·  订阅者</text>
+<rect x="337" y="393" width="233" height="128" rx="14" fill="#e1f5eb" stroke="#006345" stroke-width="3"/>
+<text x="453.5" y="451" text-anchor="middle" font-size="26" fill="#006345" font-weight="700">活动任务</text>
+<text x="453.5" y="481" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">运行 · 取消 · 等待空闲</text>
+<rect x="636" y="393" width="236" height="128" rx="14" fill="#e1f5eb" stroke="#78bca3" stroke-width="1.5"/>
+<text x="754" y="451" text-anchor="middle" font-size="23" fill="#006345" font-weight="700">临时状态</text>
+<text x="754" y="481" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">轮次 · 草稿 · 待完成调用</text>
+<path d="M410 311V387" fill="none" stroke="#6135a4" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar6135a4)" marker-start="url(#ar6135a4)"/>
+<text x="548" y="354" text-anchor="middle" font-size="18" fill="#6135a4" font-weight="500">读取与提交</text>
+<path d="M570 457H630" fill="none" stroke="#006345" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar006345)"/>
+<rect x="32" y="200" width="220" height="105" rx="14" fill="#f0f4f5" stroke="#c5d4da" stroke-width="1.5"/>
+<text x="142" y="246.5" text-anchor="middle" font-size="23" fill="#415c69" font-weight="700">调用方</text>
+<text x="142" y="276.5" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">提交或继续任务</text>
+<rect x="32" y="410" width="220" height="96" rx="14" fill="#fff0db" stroke="#e7b16e" stroke-width="1.5"/>
+<text x="142" y="452" text-anchor="middle" font-size="23" fill="#934506" font-weight="700">运行控制</text>
+<text x="142" y="482" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">取消 · 等待空闲</text>
+<path d="M252 253H278V424H331" fill="none" stroke="#415c69" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar415c69)"/>
+<path d="M252 473H331" fill="none" stroke="#934506" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar934506)"/>
+<rect x="960" y="209" width="208" height="96" rx="14" fill="#e4efff" stroke="#94b3e8" stroke-width="1.5"/>
+<text x="1064" y="251" text-anchor="middle" font-size="23" fill="#2456a4" font-weight="700">LLM 与工具</text>
+<text x="1064" y="281" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">提供外部能力</text>
+<rect x="960" y="409" width="208" height="96" rx="14" fill="#f0f4f5" stroke="#c5d4da" stroke-width="1.5"/>
+<text x="1064" y="451" text-anchor="middle" font-size="23" fill="#415c69" font-weight="700">界面</text>
+<text x="1064" y="481" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">观察最新状态</text>
+<path d="M535 387V373H929V257H954" fill="none" stroke="#2456a4" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar2456a4)" marker-start="url(#ar2456a4)"/>
+<path d="M872 457H954" fill="none" stroke="#006345" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar006345)"/>
+<text x="606" y="558" text-anchor="middle" font-size="19" fill="#415c69" font-weight="500">事件先更新状态，再通知订阅者</text>
+<text x="600" y="625" text-anchor="middle" font-size="21" fill="#132c38" font-weight="600">一次运行结束后清空草稿与待办工具。消息历史仍在，下一次请求可以继续使用。</text>
+</svg>

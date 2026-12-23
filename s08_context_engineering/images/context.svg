@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="682" viewBox="0 0 1200 682" role="img" aria-labelledby="title desc">
+<title id="title">一次请求的三层边界</title>
+<desc id="desc">工作区说明、工具描述和历史进入应用层，在副本上变换并转换为协议消息。执行函数留在本地。</desc>
+<style>text{font-family:"Noto Sans SC","Microsoft YaHei","PingFang SC",sans-serif}</style>
+<defs>
+<marker id="ar415c69" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#415c69"/></marker>
+<marker id="ar006345" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#006345"/></marker>
+<marker id="ar2456a4" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#2456a4"/></marker>
+<marker id="ar934506" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#934506"/></marker>
+<marker id="ar6135a4" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto-start-reverse"><path d="M0 0L9 5L0 10Z" fill="#6135a4"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="682" rx="22" fill="#f7fafa" stroke="none" stroke-width="1.5"/>
+<rect x="32" y="27" width="69" height="32" rx="7" fill="#132c38" stroke="none" stroke-width="1.5"/>
+<text x="66" y="50" text-anchor="middle" font-size="19" fill="#ffffff" font-weight="700">S08</text>
+<text x="117" y="50" text-anchor="start" font-size="18" fill="#415c69" font-weight="700">CONTEXT ENGINEERING</text>
+<text x="32" y="102" text-anchor="start" font-size="32" fill="#132c38" font-weight="700">一次请求的三层边界</text>
+<rect x="32" y="137" width="354" height="426" rx="18" fill="#ffffff" stroke="#c5d4da" stroke-width="1.5"/>
+<rect x="421" y="137" width="356" height="426" rx="18" fill="#ffffff" stroke="#c5d4da" stroke-width="1.5"/>
+<rect x="812" y="137" width="356" height="426" rx="18" fill="#ffffff" stroke="#c5d4da" stroke-width="1.5"/>
+<text x="56" y="179" text-anchor="start" font-size="24" fill="#6135a4" font-weight="700">应用保存什么</text>
+<text x="445" y="179" text-anchor="start" font-size="24" fill="#006345" font-weight="700">本次选择什么</text>
+<text x="836" y="179" text-anchor="start" font-size="24" fill="#2456a4" font-weight="700">LLM 收到什么</text>
+<rect x="54" y="203" width="310" height="86" rx="14" fill="#f0ebff" stroke="#baa4df" stroke-width="1.5"/>
+<text x="209" y="240" text-anchor="middle" font-size="23" fill="#6135a4" font-weight="700">指令来源</text>
+<text x="209" y="270" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">全局说明 · 祖先目录 · 项目</text>
+<rect x="54" y="311" width="310" height="86" rx="14" fill="#f0ebff" stroke="#baa4df" stroke-width="1.5"/>
+<text x="209" y="348" text-anchor="middle" font-size="23" fill="#6135a4" font-weight="700">AgentMessage[]</text>
+<text x="209" y="378" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">消息 · 命令 · 摘要 · 补丁</text>
+<rect x="54" y="419" width="310" height="116" rx="14" fill="#fff0db" stroke="#e7b16e" stroke-width="1.5"/>
+<text x="209" y="471" text-anchor="middle" font-size="23" fill="#934506" font-weight="700">工具注册表</text>
+<text x="209" y="501" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">描述 · 参数声明 · 执行函数</text>
+<rect x="443" y="203" width="312" height="86" rx="14" fill="#e1f5eb" stroke="#78bca3" stroke-width="1.5"/>
+<text x="599" y="240" text-anchor="middle" font-size="23" fill="#006345" font-weight="700">系统分节</text>
+<text x="599" y="270" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">基础指令 · 规则 · 工作目录</text>
+<rect x="443" y="311" width="312" height="86" rx="14" fill="#e1f5eb" stroke="#78bca3" stroke-width="1.5"/>
+<text x="599" y="348" text-anchor="middle" font-size="23" fill="#006345" font-weight="700">transformContext</text>
+<text x="599" y="378" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">隔离副本 · 筛选与改写</text>
+<rect x="443" y="419" width="312" height="116" rx="14" fill="#e1f5eb" stroke="#006345" stroke-width="3"/>
+<text x="599" y="471" text-anchor="middle" font-size="26" fill="#006345" font-weight="700">convertToLlm</text>
+<text x="599" y="501" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">角色映射 · 配对校验</text>
+<rect x="834" y="203" width="312" height="86" rx="14" fill="#e4efff" stroke="#94b3e8" stroke-width="1.5"/>
+<text x="990" y="240" text-anchor="middle" font-size="23" fill="#2456a4" font-weight="700">系统指令</text>
+<text x="990" y="270" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">协议决定它放在哪里</text>
+<rect x="834" y="311" width="312" height="86" rx="14" fill="#e4efff" stroke="#94b3e8" stroke-width="1.5"/>
+<text x="990" y="348" text-anchor="middle" font-size="23" fill="#2456a4" font-weight="700">对话内容</text>
+<text x="990" y="378" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">用户 · 助手 · 工具结果</text>
+<rect x="834" y="419" width="312" height="116" rx="14" fill="#e4efff" stroke="#94b3e8" stroke-width="1.5"/>
+<text x="990" y="471" text-anchor="middle" font-size="23" fill="#2456a4" font-weight="700">可选工具</text>
+<text x="990" y="501" text-anchor="middle" font-size="19" fill="#132c38" font-weight="500">名称 · 描述 · JSON Schema</text>
+<path d="M364 246H439" fill="none" stroke="#6135a4" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar6135a4)"/>
+<path d="M364 354H439" fill="none" stroke="#6135a4" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar6135a4)"/>
+<path d="M599 289V307" fill="none" stroke="#006345" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar006345)"/>
+<path d="M599 397V415" fill="none" stroke="#006345" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar006345)"/>
+<path d="M755 451H794V246H830" fill="none" stroke="#2456a4" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar2456a4)"/>
+<path d="M794 354H830" fill="none" stroke="#2456a4" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar2456a4)"/>
+<path d="M209 535V579H990V539" fill="none" stroke="#934506" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar934506)"/>
+<text x="600" y="635" text-anchor="middle" font-size="22" fill="#132c38" font-weight="600">本地执行器保留操作权限。模型只能提出调用，请求中的工具声明不包含执行函数。</text>
+</svg>

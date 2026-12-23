@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" role="img" aria-labelledby="title desc">
+<title id="title">技能的三种表示</title>
+<desc id="desc">本地保留完整文件，系统指令只公布索引。模型按需读取，显式命令则直接展开正文。</desc>
+<style>text{font-family:"Microsoft YaHei","Noto Sans SC","PingFang SC",sans-serif} .mono{font-family:Consolas,monospace}</style>
+<defs>
+<marker id="m0" markerWidth="7" markerHeight="7" viewBox="0 0 10 10" refX="8" refY="5" orient="auto-start-reverse"><path fill="#132c38" d="M0 0 L9 5 L0 10Z"/></marker>
+<marker id="m1" markerWidth="7" markerHeight="7" viewBox="0 0 10 10" refX="8" refY="5" orient="auto-start-reverse"><path fill="#415c69" d="M0 0 L9 5 L0 10Z"/></marker>
+<marker id="m2" markerWidth="7" markerHeight="7" viewBox="0 0 10 10" refX="8" refY="5" orient="auto-start-reverse"><path fill="#006345" d="M0 0 L9 5 L0 10Z"/></marker>
+<marker id="m3" markerWidth="7" markerHeight="7" viewBox="0 0 10 10" refX="8" refY="5" orient="auto-start-reverse"><path fill="#2456a4" d="M0 0 L9 5 L0 10Z"/></marker>
+<marker id="m4" markerWidth="7" markerHeight="7" viewBox="0 0 10 10" refX="8" refY="5" orient="auto-start-reverse"><path fill="#6135a4" d="M0 0 L9 5 L0 10Z"/></marker>
+<marker id="m5" markerWidth="7" markerHeight="7" viewBox="0 0 10 10" refX="8" refY="5" orient="auto-start-reverse"><path fill="#934506" d="M0 0 L9 5 L0 10Z"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="700" rx="22" fill="#f7fafa" stroke="none" stroke-width="1.5"/>
+<rect x="36" y="31" width="75" height="37" rx="8" fill="#132c38" stroke="none" stroke-width="1.5"/>
+<text x="74" y="56" text-anchor="middle" fill="#ffffff" font-size="21" font-weight="700">S12</text>
+<text x="134" y="59" text-anchor="start" fill="#132c38" font-size="31" font-weight="700">技能的三种表示</text>
+<text x="1160" y="56" text-anchor="end" fill="#415c69" font-size="17" font-weight="600" class="mono">LEARN PI  /  12</text>
+<path d="M36 91H1164" fill="none" stroke="#415c69" stroke-width="2.4" stroke-linejoin="round"/>
+<rect x="40" y="122" width="318" height="460" rx="18" fill="white" stroke="#cbdcd9" stroke-width="1.5"/>
+<text x="199" y="167" text-anchor="middle" fill="#006345" font-size="24" font-weight="700">本地资源</text>
+<rect x="62" y="196" width="274" height="100" rx="14" fill="#e1f4ec" stroke="none" stroke-width="1.5"/>
+<text x="199" y="238" text-anchor="middle" fill="#006345" font-size="24" font-weight="700">SKILL.md</text>
+<text x="199" y="272" text-anchor="middle" fill="#132c38" font-size="18" font-weight="500">名称、描述与使用条件</text>
+<rect x="62" y="314" width="274" height="100" rx="14" fill="#e1f4ec" stroke="none" stroke-width="1.5"/>
+<text x="199" y="356" text-anchor="middle" fill="#006345" font-size="24" font-weight="700">正文</text>
+<text x="199" y="390" text-anchor="middle" fill="#132c38" font-size="18" font-weight="500">操作步骤与注意事项</text>
+<rect x="62" y="432" width="274" height="100" rx="14" fill="#e1f4ec" stroke="none" stroke-width="1.5"/>
+<text x="199" y="474" text-anchor="middle" fill="#006345" font-size="24" font-weight="700">references/</text>
+<text x="199" y="508" text-anchor="middle" fill="#132c38" font-size="18" font-weight="500">可选的参考资料</text>
+<text x="199" y="572" text-anchor="middle" fill="#415c69" font-size="18" font-weight="500">磁盘上的完整内容</text>
+<rect x="466" y="151" width="270" height="105" rx="14" fill="#e7f0fe" stroke="none" stroke-width="1.5"/>
+<text x="601" y="195.5" text-anchor="middle" fill="#2456a4" font-size="24" font-weight="700">技能目录</text>
+<text x="601" y="229.5" text-anchor="middle" fill="#132c38" font-size="18" font-weight="500">过滤手动技能 · 转义字段</text>
+<rect x="466" y="303" width="270" height="105" rx="14" fill="#fff0dc" stroke="none" stroke-width="1.5"/>
+<text x="601" y="347.5" text-anchor="middle" fill="#934506" font-size="24" font-weight="700">read</text>
+<text x="601" y="381.5" text-anchor="middle" fill="#132c38" font-size="18" font-weight="500">受检路径 · 分页回执</text>
+<rect x="466" y="455" width="270" height="105" rx="14" fill="#f0eaff" stroke="none" stroke-width="1.5"/>
+<text x="601" y="499.5" text-anchor="middle" fill="#6135a4" font-size="24" font-weight="700">/skill:name</text>
+<text x="601" y="533.5" text-anchor="middle" fill="#132c38" font-size="18" font-weight="500">去掉元数据 · 追加参数</text>
+<rect x="845" y="122" width="315" height="460" rx="18" fill="white" stroke="#cbdcd9" stroke-width="1.5"/>
+<text x="1002" y="167" text-anchor="middle" fill="#2456a4" font-size="24" font-weight="700">LLM 可见的上下文</text>
+<rect x="866" y="194" width="273" height="94" rx="14" fill="#e7f0fe" stroke="none" stroke-width="1.5"/>
+<text x="1002.5" y="233" text-anchor="middle" fill="#2456a4" font-size="24" font-weight="700">系统指令</text>
+<text x="1002.5" y="267" text-anchor="middle" fill="#132c38" font-size="18" font-weight="500">名称 · 描述 · 位置</text>
+<rect x="866" y="312" width="273" height="94" rx="14" fill="#fff0dc" stroke="none" stroke-width="1.5"/>
+<text x="1002.5" y="351" text-anchor="middle" fill="#934506" font-size="24" font-weight="700">工具回执</text>
+<text x="1002.5" y="385" text-anchor="middle" fill="#132c38" font-size="18" font-weight="500">按需读取的那一页</text>
+<rect x="866" y="430" width="273" height="94" rx="14" fill="#f0eaff" stroke="none" stroke-width="1.5"/>
+<text x="1002.5" y="469" text-anchor="middle" fill="#6135a4" font-size="24" font-weight="700">用户消息</text>
+<text x="1002.5" y="503" text-anchor="middle" fill="#132c38" font-size="18" font-weight="500">显式指定的完整步骤</text>
+<text x="1002" y="566" text-anchor="middle" fill="#415c69" font-size="18" font-weight="500">三种不同的消息来源</text>
+<path d="M336 236 H390 V203 H461" fill="none" stroke="#2456a4" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#m3)"/>
+<path d="M336 350 H460" fill="none" stroke="#934506" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#m5)"/>
+<path d="M336 477 H398 V378 H461" fill="none" stroke="#934506" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#m5)"/>
+<path d="M336 396 H370 V507 H461" fill="none" stroke="#6135a4" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#m4)"/>
+<path d="M736 203 H789 V239 H861" fill="none" stroke="#2456a4" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#m3)"/>
+<path d="M736 356 H861" fill="none" stroke="#934506" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#m5)"/>
+<path d="M736 508 H795 V477 H861" fill="none" stroke="#6135a4" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#m4)"/>
+<rect x="36" y="624" width="1128" height="54" rx="11" fill="#eef3f5" stroke="none" stroke-width="1.5"/>
+<text x="600" y="659" text-anchor="middle" fill="#415c69" font-size="20" font-weight="500">索引回答“有什么”，正文回答“怎样做”。所有文件操作仍由宿主的工具策略决定。</text>
+</svg>
